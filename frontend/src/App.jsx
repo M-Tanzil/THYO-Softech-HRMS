@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Navigate,
@@ -14,6 +15,8 @@ import ManagerLayout from "./pages/manager/ManagerLayout";
 import EmployeeLayout from "./pages/employee/EmployeeLayout";
 
 import OvertimePage from "./features/overtime/pages/OvertimePage";
+import ShiftManagementPage from "./features/shifts/pages/ShiftManagementPage";
+import MyShiftPage from "./features/shifts/pages/MyShiftPage";
 
 import PayrollPage from "./features/payroll/pages/PayrollPage.jsx";
 
@@ -58,6 +61,11 @@ function App() {
             path="overtime"
             element={<OvertimePage />}
           />
+
+          <Route
+            path="shifts"
+            element={<ShiftManagementPage />}
+          />
         </Route>
 
         {/* Manager Portal */}
@@ -83,6 +91,18 @@ function App() {
             path="overtime"
             element={<OvertimePage />}
           />
+
+          {/* Branch Shift Management */}
+          <Route
+            path="shifts"
+            element={<ShiftManagementPage />}
+          />
+
+          {/* Manager's Personal Shift */}
+          <Route
+            path="my-shift"
+            element={<MyShiftPage />}
+          />
         </Route>
 
         {/* Employee Portal */}
@@ -107,6 +127,12 @@ function App() {
           <Route
             path="overtime"
             element={<OvertimePage />}
+          />
+
+          {/* Employee's Personal Shift */}
+          <Route
+            path="shifts"
+            element={<MyShiftPage />}
           />
         </Route>
 
