@@ -93,6 +93,12 @@ function ManagerLayout() {
       icon: CalendarCheck,
       section: "Workspace",
     },
+     {
+  name: "My Shift",
+  path: "/manager/my-shift",
+  icon: CalendarClock,
+  section: "Workspace",
+},
     {
   name: "Overtime",
   path: "/manager/overtime",
@@ -111,6 +117,7 @@ function ManagerLayout() {
       icon: Clock,
       section: "Team Management",
     },
+   
     {
       name: "Team Calendar",
       path: "/manager/calendar",

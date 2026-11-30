@@ -1,6 +1,12 @@
 
 import { getAccessToken } from "./authStorage";
 
+const normalizeRole = (role) =>
+  String(role)
+    .trim()
+    .toUpperCase()
+    .replace(/[_-]/g, " ");
+
 export function getCurrentUser() {
   try {
     const token = getAccessToken();
@@ -28,7 +34,16 @@ export function getCurrentUser() {
             typeof role === "string" ? role : role?.name
           )
           .filter(Boolean)
-      : [];
+          .map(normalizeRole)
+      : user.role
+        ? [
+            normalizeRole(
+              typeof user.role === "string"
+                ? user.role
+                : user.role.name
+            ),
+          ]
+        : [];
 
     const firstName = user.firstName || user.first_name || "";
     const lastName = user.lastName || user.last_name || "";
@@ -43,15 +58,12 @@ export function getCurrentUser() {
       "";
 
     return {
+      id: user.id || user.userId || "",
+      employeeId: user.employeeId || user.employee_id || "",
       name,
       email: user.email || "",
-      role: roles
-        .map((role) =>
-          role
-            .replace(/_/g, " ")
-            .replace(/-/g, " ")
-        )
-        .join(", ") || user.role?.name || user.role || "",
+      roles,
+      role: roles.join(", ") || "",
     };
   } catch (error) {
     console.error("Unable to read current user:", error);
