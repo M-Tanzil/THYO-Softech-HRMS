@@ -43,7 +43,6 @@ const initialForm = {
   lunchStartTime: "",
   lunchEndTime: "",
   graceMinutes: 15,
-  regularHours: 8,
   weeklyOffDays: ["SUNDAY"],
   status: "ACTIVE",
 };
@@ -64,6 +63,21 @@ const formatShiftTime = (time) => {
   if (Number.isNaN(date.getTime())) return time;
 
   return date.toISOString().slice(11, 16);
+};
+
+// Regular hours include the entire shift duration, including lunch.
+const calculateRegularHours = (startTime, endTime) => {
+  if (!startTime || !endTime) return 0;
+
+  const [startHour, startMinute] = startTime.split(":").map(Number);
+  const [endHour, endMinute] = endTime.split(":").map(Number);
+
+  const startMinutes = startHour * 60 + startMinute;
+  const endMinutes = endHour * 60 + endMinute;
+
+  if (endMinutes <= startMinutes) return 0;
+
+  return Number(((endMinutes - startMinutes) / 60).toFixed(2));
 };
 
 const formatRequestDate = (date) => {
@@ -189,9 +203,7 @@ function ShiftDistribution({ shifts, employees }) {
               <span className="text-3xl font-bold text-slate-800">
                 {totalAssigned}
               </span>
-              <span className="text-xs text-slate-500">
-                Assigned
-              </span>
+              <span className="text-xs text-slate-500">Assigned</span>
             </div>
           </div>
 
@@ -237,7 +249,6 @@ function ShiftManagementPage() {
 
   const shiftsQuery = useShifts({});
   const employeesQuery = useEmployeesForShiftAssignment(canManage);
-
   const availableShiftsQuery = useAvailableShifts(isRegularEmployee);
 
   const requestsQuery = useShiftChangeRequests(
@@ -257,15 +268,14 @@ function ShiftManagementPage() {
   const shifts = getResponseData(shiftsQuery.data) || [];
   const employees = getResponseData(employeesQuery.data) || [];
   const availableShifts = getResponseData(availableShiftsQuery.data) || [];
-
-  const shiftChangeRequests =
-    getResponseData(requestsQuery.data) || [];
+  const shiftChangeRequests = getResponseData(requestsQuery.data) || [];
 
   const currentShift = isRegularEmployee ? shifts[0] || null : null;
 
   const [showForm, setShowForm] = useState(false);
   const [editingShift, setEditingShift] = useState(null);
   const [form, setForm] = useState(initialForm);
+
   const [selectedEmployee, setSelectedEmployee] = useState("");
   const [selectedShift, setSelectedShift] = useState("");
 
@@ -280,8 +290,8 @@ function ShiftManagementPage() {
   const [confirmation, setConfirmation] = useState(null);
 
   const showNotice = (type, message) => {
-  setNotice({ type, message });
-};
+    setNotice({ type, message });
+  };
 
   // Shift CRUD
 
@@ -296,12 +306,15 @@ function ShiftManagementPage() {
 
     setForm({
       name: shift.name || "",
-      startTime: shift.startTime || "09:00",
-      endTime: shift.endTime || "18:00",
-      lunchStartTime: shift.lunchStartTime ? formatShiftTime(shift.lunchStartTime) : "",
-      lunchEndTime: shift.lunchEndTime ? formatShiftTime(shift.lunchEndTime) : "",
+      startTime: formatShiftTime(shift.startTime) || "09:00",
+      endTime: formatShiftTime(shift.endTime) || "18:00",
+      lunchStartTime: shift.lunchStartTime
+        ? formatShiftTime(shift.lunchStartTime)
+        : "",
+      lunchEndTime: shift.lunchEndTime
+        ? formatShiftTime(shift.lunchEndTime)
+        : "",
       graceMinutes: shift.graceMinutes ?? 15,
-      regularHours: shift.regularHours ?? 8,
       weeklyOffDays: shift.weeklyOffDays || ["SUNDAY"],
       status: shift.status || "ACTIVE",
     });
@@ -343,7 +356,6 @@ function ShiftManagementPage() {
       lunchStartTime: form.lunchStartTime || null,
       lunchEndTime: form.lunchEndTime || null,
       graceMinutes: Number(form.graceMinutes),
-      regularHours: Number(form.regularHours),
       weeklyOffDays: form.weeklyOffDays,
       status: form.status,
     };
@@ -359,7 +371,10 @@ function ShiftManagementPage() {
     }
 
     if (Boolean(payload.lunchStartTime) !== Boolean(payload.lunchEndTime)) {
-      showNotice("error", "Enter both lunch start and lunch end times, or leave both empty.");
+      showNotice(
+        "error",
+        "Enter both lunch start and lunch end times, or leave both empty."
+      );
       return;
     }
 
@@ -369,7 +384,10 @@ function ShiftManagementPage() {
         payload.lunchStartTime < payload.startTime ||
         payload.lunchEndTime > payload.endTime
       ) {
-        showNotice("error", "Lunch time must be later than its start and fall within shift hours.");
+        showNotice(
+          "error",
+          "Lunch time must be later than its start and fall within shift hours."
+        );
         return;
       }
     }
@@ -379,18 +397,6 @@ function ShiftManagementPage() {
       payload.graceMinutes < 0
     ) {
       showNotice("error", "Grace minutes must be a non-negative integer.");
-      return;
-    }
-
-    if (
-      !Number.isFinite(payload.regularHours) ||
-      payload.regularHours <= 0 ||
-      payload.regularHours > 24
-    ) {
-      showNotice(
-        "error",
-        "Regular hours must be greater than 0 and at most 24."
-      );
       return;
     }
 
@@ -413,22 +419,22 @@ function ShiftManagementPage() {
     }
   };
 
- const handleDelete = (shift) => {
-  setConfirmation({
-    title: "Delete Shift",
-    message: `Are you sure you want to delete "${shift.name}"? This action cannot be undone.`,
-    confirmText: "Delete Shift",
-    type: "danger",
-    onConfirm: async () => {
-      try {
-        await deleteMutation.mutateAsync(shift.id);
-        showNotice("success", "Shift deleted successfully.");
-      } catch (error) {
-        showNotice("error", getErrorMessage(error));
-      }
-    },
-  });
-};
+  const handleDelete = (shift) => {
+    setConfirmation({
+      title: "Delete Shift",
+      message: `Are you sure you want to delete "${shift.name}"? This action cannot be undone.`,
+      confirmText: "Delete Shift",
+      type: "danger",
+      onConfirm: async () => {
+        try {
+          await deleteMutation.mutateAsync(shift.id);
+          showNotice("success", "Shift deleted successfully.");
+        } catch (error) {
+          showNotice("error", getErrorMessage(error));
+        }
+      },
+    });
+  };
 
   const handleToggleStatus = async (shift) => {
     const nextStatus =
@@ -531,28 +537,28 @@ function ShiftManagementPage() {
   };
 
   const handleApproveRequest = (request) => {
-  setConfirmation({
-    title: "Approve Shift Change",
-    message: "Are you sure you want to approve this shift-change request?",
-    confirmText: "Approve Request",
-    type: "success",
-    onConfirm: async () => {
-      try {
-        await approveRequestMutation.mutateAsync({
-          requestId: request.id,
-          data: {
-            reviewerComments: reviewComments.trim() || undefined,
-          },
-        });
+    setConfirmation({
+      title: "Approve Shift Change",
+      message: "Are you sure you want to approve this shift-change request?",
+      confirmText: "Approve Request",
+      type: "success",
+      onConfirm: async () => {
+        try {
+          await approveRequestMutation.mutateAsync({
+            requestId: request.id,
+            data: {
+              reviewerComments: reviewComments.trim() || undefined,
+            },
+          });
 
-        closeReview();
-        showNotice("success", "Shift-change request approved.");
-      } catch (error) {
-        showNotice("error", getErrorMessage(error));
-      }
-    },
-  });
-};
+          closeReview();
+          showNotice("success", "Shift-change request approved.");
+        } catch (error) {
+          showNotice("error", getErrorMessage(error));
+        }
+      },
+    });
+  };
 
   const handleRejectRequest = async (request) => {
     if (rejectionReason.trim().length < 3) {
@@ -634,44 +640,43 @@ function ShiftManagementPage() {
 
       {/* Notifications */}
 
-      {/* GUI Notifications */}
+      {notice && (
+        <div
+          role="alert"
+          className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${
+            notice.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : notice.type === "warning"
+                ? "border-amber-200 bg-amber-50 text-amber-800"
+                : notice.type === "info"
+                  ? "border-blue-200 bg-blue-50 text-blue-800"
+                  : "border-red-200 bg-red-50 text-red-800"
+          }`}
+        >
+          <div className="flex items-start gap-2">
+            <span className="font-bold">
+              {notice.type === "success"
+                ? "✓"
+                : notice.type === "warning"
+                  ? "!"
+                  : notice.type === "info"
+                    ? "i"
+                    : "×"}
+            </span>
+            <p>{notice.message}</p>
+          </div>
 
-{notice && (
-  <div
-    role="alert"
-    className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${
-      notice.type === "success"
-        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-        : notice.type === "warning"
-          ? "border-amber-200 bg-amber-50 text-amber-800"
-          : notice.type === "info"
-            ? "border-blue-200 bg-blue-50 text-blue-800"
-            : "border-red-200 bg-red-50 text-red-800"
-    }`}
-  >
-    <div className="flex items-start gap-2">
-      <span className="font-bold">
-        {notice.type === "success"
-          ? "✓"
-          : notice.type === "warning"
-            ? "!"
-            : notice.type === "info"
-              ? "i"
-              : "×"}
-      </span>
-      <p>{notice.message}</p>
-    </div>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="font-semibold opacity-70 hover:opacity-100"
+            aria-label="Close notification"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
-    <button
-      type="button"
-      onClick={() => setNotice(null)}
-      className="font-semibold opacity-70 hover:opacity-100"
-      aria-label="Close notification"
-    >
-      ✕
-    </button>
-  </div>
-)}
       {/* Employee current shift */}
 
       {isRegularEmployee && (
@@ -1111,8 +1116,7 @@ function ShiftManagementPage() {
                       request.submittedBy?.id === user?.id;
 
                     const canReview =
-                      request.status === "PENDING" &&
-                      !isOwnRequest;
+                      request.status === "PENDING" && !isOwnRequest;
 
                     const isReviewing =
                       reviewingRequestId === request.id;
@@ -1278,6 +1282,7 @@ function ShiftManagementPage() {
             </h2>
 
             <button
+              type="button"
               onClick={closeForm}
               className="text-sm text-slate-500 hover:text-slate-800"
             >
@@ -1373,19 +1378,20 @@ function ShiftManagementPage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Regular Hours *
+                  Regular Hours (Automatic)
                 </label>
                 <input
                   type="number"
-                  name="regularHours"
-                  min="0.25"
-                  max="24"
-                  step="0.25"
-                  value={form.regularHours}
-                  onChange={handleChange}
-                  required
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                  value={calculateRegularHours(
+                    form.startTime,
+                    form.endTime
+                  )}
+                  readOnly
+                  className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
                 />
+                <p className="mt-1 text-xs text-slate-500">
+                  Calculated from shift start and end times, including lunch.
+                </p>
               </div>
 
               <div>
@@ -1462,6 +1468,7 @@ function ShiftManagementPage() {
             </h2>
 
             <button
+              type="button"
               onClick={() => shiftsQuery.refetch()}
               className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
             >
@@ -1531,32 +1538,35 @@ function ShiftManagementPage() {
                       </td>
                       {isAdmin && (
                         <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => openEditForm(shift)}
-                            className="font-medium text-indigo-600 hover:text-indigo-800"
-                          >
-                            Edit
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => openEditForm(shift)}
+                              className="font-medium text-indigo-600 hover:text-indigo-800"
+                            >
+                              Edit
+                            </button>
 
-                          <button
-                            onClick={() => handleToggleStatus(shift)}
-                            disabled={updateMutation.isPending}
-                            className="font-medium text-slate-600 hover:text-slate-900 disabled:opacity-50"
-                          >
-                            {shift.status === "ACTIVE"
-                              ? "Deactivate"
-                              : "Activate"}
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(shift)}
+                              disabled={updateMutation.isPending}
+                              className="font-medium text-slate-600 hover:text-slate-900 disabled:opacity-50"
+                            >
+                              {shift.status === "ACTIVE"
+                                ? "Deactivate"
+                                : "Activate"}
+                            </button>
 
-                          <button
-                            onClick={() => handleDelete(shift)}
-                            disabled={deleteMutation.isPending}
-                            className="font-medium text-red-600 hover:text-red-800 disabled:opacity-50"
-                          >
-                            Delete
-                          </button>
-                        </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(shift)}
+                              disabled={deleteMutation.isPending}
+                              className="font-medium text-red-600 hover:text-red-800 disabled:opacity-50"
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -1608,8 +1618,7 @@ function ShiftManagementPage() {
 
                   {employees.map((employee) => (
                     <option key={employee.id} value={employee.id}>
-                      {formatEmployeeName(employee)} (
-                      {employee.employeeCode})
+                      {formatEmployeeName(employee)} ({employee.employeeCode})
                     </option>
                   ))}
                 </select>
@@ -1655,68 +1664,73 @@ function ShiftManagementPage() {
           )}
         </div>
       )}
-      {/* GUI Confirmation Modal */}
 
-{confirmation && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirmation-title"
-      className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-    >
-      <div
-        className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full text-xl font-bold ${
-          confirmation.type === "danger"
-            ? "bg-red-100 text-red-600"
-            : "bg-emerald-100 text-emerald-600"
-        }`}
-      >
-        {confirmation.type === "danger" ? "!" : "✓"}
-      </div>
+      {/* Confirmation Modal */}
 
-      <h2
-        id="confirmation-title"
-        className="text-lg font-bold text-slate-900"
-      >
-        {confirmation.title}
-      </h2>
+      {confirmation && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmation-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <div
+              className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full text-xl font-bold ${
+                confirmation.type === "danger"
+                  ? "bg-red-100 text-red-600"
+                  : "bg-emerald-100 text-emerald-600"
+              }`}
+            >
+              {confirmation.type === "danger" ? "!" : "✓"}
+            </div>
 
-      <p className="mt-2 text-sm leading-6 text-slate-600">
-        {confirmation.message}
-      </p>
+            <h2
+              id="confirmation-title"
+              className="text-lg font-bold text-slate-900"
+            >
+              {confirmation.title}
+            </h2>
 
-      <div className="mt-6 flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={() => setConfirmation(null)}
-          className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-        >
-          Cancel
-        </button>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              {confirmation.message}
+            </p>
 
-        <button
-          type="button"
-          disabled={deleteMutation.isPending || approveRequestMutation.isPending}
-          onClick={async () => {
-            const action = confirmation.onConfirm;
-            setConfirmation(null);
-            await action();
-          }}
-          className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${
-            confirmation.type === "danger"
-              ? "bg-red-600 hover:bg-red-700"
-              : "bg-emerald-600 hover:bg-emerald-700"
-          }`}
-        >
-          {deleteMutation.isPending || approveRequestMutation.isPending
-            ? "Processing..."
-            : confirmation.confirmText}
-        </button>
-      </div>
-    </div>
-  </div>
-)}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmation(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={
+                  deleteMutation.isPending ||
+                  approveRequestMutation.isPending
+                }
+                onClick={async () => {
+                  const action = confirmation.onConfirm;
+                  setConfirmation(null);
+                  await action();
+                }}
+                className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${
+                  confirmation.type === "danger"
+                    ? "bg-red-600 hover:bg-red-700"
+                    : "bg-emerald-600 hover:bg-emerald-700"
+                }`}
+              >
+                {deleteMutation.isPending ||
+                approveRequestMutation.isPending
+                  ? "Processing..."
+                  : confirmation.confirmText}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
