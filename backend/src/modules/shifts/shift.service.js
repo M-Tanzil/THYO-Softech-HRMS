@@ -12,6 +12,11 @@ const convertDateToTimeString = (date) => {
   return date.toISOString().substring(11, 16);
 };
 
+const timeToMinutes = (time) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+};
+
 const validateTimeRange = (startTime, endTime) => {
   const start = convertTimeStringToDate(startTime);
   const end = convertTimeStringToDate(endTime);
@@ -21,10 +26,44 @@ const validateTimeRange = (startTime, endTime) => {
   }
 };
 
+const validateLunchTimeRange = (
+  shiftStartTime,
+  shiftEndTime,
+  lunchStartTime,
+  lunchEndTime
+) => {
+  // Lunch schedule is optional.
+  if (!lunchStartTime && !lunchEndTime) return;
+
+  // Both lunch times must be provided together.
+  if (!lunchStartTime || !lunchEndTime) {
+    throw new Error(
+      "Both lunch start time and lunch end time are required"
+    );
+  }
+
+  const shiftStart = timeToMinutes(shiftStartTime);
+  const shiftEnd = timeToMinutes(shiftEndTime);
+  const lunchStart = timeToMinutes(lunchStartTime);
+  const lunchEnd = timeToMinutes(lunchEndTime);
+
+  if (lunchEnd <= lunchStart) {
+    throw new Error("Lunch end time must be later than lunch start time");
+  }
+
+  if (lunchStart < shiftStart || lunchEnd > shiftEnd) {
+    throw new Error(
+      "Lunch time must fall within the shift working hours"
+    );
+  }
+};
+
 const formatShift = (shift) => ({
   ...shift,
   startTime: convertDateToTimeString(shift.startTime),
   endTime: convertDateToTimeString(shift.endTime),
+  lunchStartTime: convertDateToTimeString(shift.lunchStartTime),
+  lunchEndTime: convertDateToTimeString(shift.lunchEndTime),
 });
 
 // Verify that the requested shift belongs to the user's permitted scope.
@@ -52,6 +91,7 @@ const findShiftInScope = async (shiftId, scope) => {
   return shift;
 };
 
+// Create a shift.
 export const createShift = async (data) => {
   const {
     companyId,
@@ -59,6 +99,8 @@ export const createShift = async (data) => {
     name,
     startTime,
     endTime,
+    lunchStartTime,
+    lunchEndTime,
     graceMinutes,
     regularHours,
     weeklyOffDays,
@@ -83,6 +125,13 @@ export const createShift = async (data) => {
 
   validateTimeRange(startTime, endTime);
 
+  validateLunchTimeRange(
+    startTime,
+    endTime,
+    lunchStartTime,
+    lunchEndTime
+  );
+
   const existingShift = await prisma.shift.findFirst({
     where: { companyId, branchId, name },
   });
@@ -98,6 +147,12 @@ export const createShift = async (data) => {
       name,
       startTime: convertTimeStringToDate(startTime),
       endTime: convertTimeStringToDate(endTime),
+      lunchStartTime: lunchStartTime
+        ? convertTimeStringToDate(lunchStartTime)
+        : null,
+      lunchEndTime: lunchEndTime
+        ? convertTimeStringToDate(lunchEndTime)
+        : null,
       graceMinutes,
       regularHours,
       weeklyOffDays,
@@ -108,6 +163,7 @@ export const createShift = async (data) => {
   return formatShift(shift);
 };
 
+// Get shifts within the permitted company and branch scope.
 export const getShifts = async ({
   companyId,
   branchId,
@@ -155,28 +211,27 @@ export const getShiftById = async (shiftId, scope) => {
   return formatShift(shift);
 };
 
-
+// Update a shift, including its lunch schedule.
 export const updateShift = async (shiftId, data, scope) => {
   const existingShift = await findShiftInScope(shiftId, scope);
-  // Prevent deactivation while employees are assigned.
-if (
-  data.status === SHIFT_STATUS.INACTIVE &&
-  existingShift.status === SHIFT_STATUS.ACTIVE
-) {
-  const assignedEmployees = await prisma.employee.count({
-    where: {
-      shiftId: existingShift.id,
-    },
-  });
 
-  if (assignedEmployees > 0) {
-    const error = new Error(
-      "Cannot deactivate this shift while employees are assigned. Reassign or unassign them first."
-    );
-    error.statusCode = 409;
-    throw error;
+  // Prevent deactivation while employees are assigned.
+  if (
+    data.status === SHIFT_STATUS.INACTIVE &&
+    existingShift.status === SHIFT_STATUS.ACTIVE
+  ) {
+    const assignedEmployees = await prisma.employee.count({
+      where: { shiftId: existingShift.id },
+    });
+
+    if (assignedEmployees > 0) {
+      const error = new Error(
+        "Cannot deactivate this shift while employees are assigned. Reassign or unassign them first."
+      );
+      error.statusCode = 409;
+      throw error;
+    }
   }
-}
 
   // Prevent duplicate shift names within the same company and branch.
   if (data.name !== undefined) {
@@ -185,9 +240,7 @@ if (
         companyId: existingShift.companyId,
         branchId: existingShift.branchId,
         name: data.name,
-        NOT: {
-          id: existingShift.id,
-        },
+        NOT: { id: existingShift.id },
       },
     });
 
@@ -206,7 +259,24 @@ if (
   const endTime =
     data.endTime ?? convertDateToTimeString(existingShift.endTime);
 
+  const lunchStartTime =
+    data.lunchStartTime !== undefined
+      ? data.lunchStartTime
+      : convertDateToTimeString(existingShift.lunchStartTime);
+
+  const lunchEndTime =
+    data.lunchEndTime !== undefined
+      ? data.lunchEndTime
+      : convertDateToTimeString(existingShift.lunchEndTime);
+
   validateTimeRange(startTime, endTime);
+
+  validateLunchTimeRange(
+    startTime,
+    endTime,
+    lunchStartTime,
+    lunchEndTime
+  );
 
   const shift = await prisma.shift.update({
     where: { id: existingShift.id },
@@ -217,6 +287,16 @@ if (
       }),
       ...(data.endTime !== undefined && {
         endTime: convertTimeStringToDate(data.endTime),
+      }),
+      ...(data.lunchStartTime !== undefined && {
+        lunchStartTime: data.lunchStartTime
+          ? convertTimeStringToDate(data.lunchStartTime)
+          : null,
+      }),
+      ...(data.lunchEndTime !== undefined && {
+        lunchEndTime: data.lunchEndTime
+          ? convertTimeStringToDate(data.lunchEndTime)
+          : null,
       }),
       ...(data.graceMinutes !== undefined && {
         graceMinutes: data.graceMinutes,
@@ -234,7 +314,7 @@ if (
   return formatShift(shift);
 };
 
-
+// Delete a shift.
 export const deleteShift = async (shiftId, scope) => {
   const existingShift = await findShiftInScope(shiftId, scope);
 
@@ -266,7 +346,6 @@ export const deleteShift = async (shiftId, scope) => {
 };
 
 // Get employees available for shift assignment within the permitted scope.
-
 export const getEmployeesForShiftAssignment = async (scope) => {
   if (!scope?.companyId) {
     const error = new Error("Company context is required");

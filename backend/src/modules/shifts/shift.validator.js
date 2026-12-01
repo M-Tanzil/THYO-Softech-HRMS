@@ -20,6 +20,17 @@ export const createShiftSchema = z.object({
   endTime: z
     .string()
     .regex(timeRegex, "End time must be in HH:mm format"),
+  lunchStartTime: z
+  .string()
+  .regex(timeRegex, "Lunch start time must be in HH:mm format")
+  .nullable()
+  .optional(),
+
+  lunchEndTime: z
+  .string()
+  .regex(timeRegex, "Lunch end time must be in HH:mm format")
+  .nullable()
+  .optional(),
 
   graceMinutes: z.coerce
     .number()

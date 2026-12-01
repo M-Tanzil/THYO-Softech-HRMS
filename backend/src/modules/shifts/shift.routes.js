@@ -31,10 +31,10 @@ router.use(
   requireEmployeeContext
 );
 
-// ADMIN and MANAGER can create shifts
+// Only ADMIN can create shift definitions
 router.post(
   "/",
-  authorizeRoles("ADMIN", "MANAGER"),
+  authorizeRoles("ADMIN"),
   createShiftController
 );
 
@@ -47,7 +47,7 @@ router.get(
   getEmployeesForShiftAssignmentController
 );
 
-// Assign, change, or remove an employee's shift
+// ADMIN and MANAGER can assign, change, or remove employee shifts
 router.patch(
   "/employees/:employeeId/assignment",
   authorizeRoles("ADMIN", "MANAGER"),
@@ -56,26 +56,26 @@ router.patch(
 
 // All authenticated roles can list permitted shifts
 router.get("/", getShiftsController);
-// Get all active shifts available within the user's permitted scope
+
+// Get active shifts available within the user's permitted scope
 router.get("/available", getAvailableShiftsController);
 
 router.get("/my-shift", getMyShiftController);
 
-
 // All authenticated roles can view a permitted shift
 router.get("/:id", getShiftByIdController);
 
-// ADMIN and MANAGER can update shifts
+// Only ADMIN can update shift definitions
 router.patch(
   "/:id",
-  authorizeRoles("ADMIN", "MANAGER"),
+  authorizeRoles("ADMIN"),
   updateShiftController
 );
 
-// ADMIN and MANAGER can delete shifts
+// Only ADMIN can delete shift definitions
 router.delete(
   "/:id",
-  authorizeRoles("ADMIN", "MANAGER"),
+  authorizeRoles("ADMIN"),
   deleteShiftController
 );
 
