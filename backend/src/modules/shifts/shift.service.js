@@ -17,6 +17,13 @@ const timeToMinutes = (time) => {
   return hours * 60 + minutes;
 };
 
+const calculateRegularHours = (startTime, endTime) => {
+  const shiftMinutes =
+    timeToMinutes(endTime) - timeToMinutes(startTime);
+
+  return Number((shiftMinutes / 60).toFixed(2));
+};
+
 const validateTimeRange = (startTime, endTime) => {
   const start = convertTimeStringToDate(startTime);
   const end = convertTimeStringToDate(endTime);
@@ -32,10 +39,8 @@ const validateLunchTimeRange = (
   lunchStartTime,
   lunchEndTime
 ) => {
-  // Lunch schedule is optional.
   if (!lunchStartTime && !lunchEndTime) return;
 
-  // Both lunch times must be provided together.
   if (!lunchStartTime || !lunchEndTime) {
     throw new Error(
       "Both lunch start time and lunch end time are required"
@@ -102,7 +107,6 @@ export const createShift = async (data) => {
     lunchStartTime,
     lunchEndTime,
     graceMinutes,
-    regularHours,
     weeklyOffDays,
     status,
   } = data;
@@ -131,6 +135,8 @@ export const createShift = async (data) => {
     lunchStartTime,
     lunchEndTime
   );
+
+  const regularHours = calculateRegularHours(startTime, endTime);
 
   const existingShift = await prisma.shift.findFirst({
     where: { companyId, branchId, name },
@@ -215,7 +221,6 @@ export const getShiftById = async (shiftId, scope) => {
 export const updateShift = async (shiftId, data, scope) => {
   const existingShift = await findShiftInScope(shiftId, scope);
 
-  // Prevent deactivation while employees are assigned.
   if (
     data.status === SHIFT_STATUS.INACTIVE &&
     existingShift.status === SHIFT_STATUS.ACTIVE
@@ -233,7 +238,6 @@ export const updateShift = async (shiftId, data, scope) => {
     }
   }
 
-  // Prevent duplicate shift names within the same company and branch.
   if (data.name !== undefined) {
     const duplicateShift = await prisma.shift.findFirst({
       where: {
@@ -278,6 +282,8 @@ export const updateShift = async (shiftId, data, scope) => {
     lunchEndTime
   );
 
+ const regularHours = calculateRegularHours(startTime, endTime);
+
   const shift = await prisma.shift.update({
     where: { id: existingShift.id },
     data: {
@@ -301,9 +307,7 @@ export const updateShift = async (shiftId, data, scope) => {
       ...(data.graceMinutes !== undefined && {
         graceMinutes: data.graceMinutes,
       }),
-      ...(data.regularHours !== undefined && {
-        regularHours: data.regularHours,
-      }),
+      regularHours,
       ...(data.weeklyOffDays !== undefined && {
         weeklyOffDays: data.weeklyOffDays,
       }),
@@ -414,7 +418,6 @@ export const assignEmployeeShift = async (employeeId, shiftId, scope) => {
     throw error;
   }
 
-  // A null shiftId removes the current assignment.
   if (shiftId !== null) {
     const shift = await prisma.shift.findFirst({
       where: {

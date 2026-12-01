@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 import { DAYS_OF_WEEK, SHIFT_STATUS } from "./shift.constants.js";
@@ -20,28 +21,24 @@ export const createShiftSchema = z.object({
   endTime: z
     .string()
     .regex(timeRegex, "End time must be in HH:mm format"),
+
   lunchStartTime: z
-  .string()
-  .regex(timeRegex, "Lunch start time must be in HH:mm format")
-  .nullable()
-  .optional(),
+    .string()
+    .regex(timeRegex, "Lunch start time must be in HH:mm format")
+    .nullable()
+    .optional(),
 
   lunchEndTime: z
-  .string()
-  .regex(timeRegex, "Lunch end time must be in HH:mm format")
-  .nullable()
-  .optional(),
+    .string()
+    .regex(timeRegex, "Lunch end time must be in HH:mm format")
+    .nullable()
+    .optional(),
 
   graceMinutes: z.coerce
     .number()
     .int()
     .min(0)
     .default(15),
-
-  regularHours: z.coerce
-    .number()
-    .positive()
-    .max(24),
 
   weeklyOffDays: z
     .array(z.enum(DAYS_OF_WEEK))
@@ -67,6 +64,7 @@ export const shiftQuerySchema = z.object({
     ])
     .optional(),
 });
+
 export const shiftAssignmentSchema = z.object({
   shiftId: z.string().uuid().nullable(),
 });
