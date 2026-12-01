@@ -250,6 +250,8 @@ model Shift {
   name          String
   startTime     DateTime @map("start_time") @db.Time(0)
   endTime       DateTime @map("end_time") @db.Time(0)
+  lunchStartTime DateTime? @map("lunch_start_time") @db.Time(0)
+  lunchEndTime   DateTime? @map("lunch_end_time") @db.Time(0)
   graceMinutes  Int?     @map("grace_minutes")
   regularHours  Decimal? @map("regular_hours") @db.Decimal(5, 2)
   weeklyOffDays String[] @default(["SUNDAY"]) @map("weekly_off_days")
@@ -262,9 +264,8 @@ model Shift {
   attendance Attendance[]
   employees  Employee[]
   currentShiftRequests   ShiftChangeRequest[] @relation("CurrentShiftChangeRequest")
-requestedShiftRequests ShiftChangeRequest[] @relation("RequestedShiftChangeRequest")
+  requestedShiftRequests ShiftChangeRequest[] @relation("RequestedShiftChangeRequest")
 }
-
 model Employee {
   id                   String    @id @default(uuid()) @db.Uuid
   userId               String    @unique @map("user_id") @db.Uuid

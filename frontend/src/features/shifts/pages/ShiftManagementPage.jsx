@@ -40,6 +40,8 @@ const initialForm = {
   name: "",
   startTime: "09:00",
   endTime: "18:00",
+  lunchStartTime: "",
+  lunchEndTime: "",
   graceMinutes: 15,
   regularHours: 8,
   weeklyOffDays: ["SUNDAY"],
@@ -296,6 +298,8 @@ function ShiftManagementPage() {
       name: shift.name || "",
       startTime: shift.startTime || "09:00",
       endTime: shift.endTime || "18:00",
+      lunchStartTime: shift.lunchStartTime ? formatShiftTime(shift.lunchStartTime) : "",
+      lunchEndTime: shift.lunchEndTime ? formatShiftTime(shift.lunchEndTime) : "",
       graceMinutes: shift.graceMinutes ?? 15,
       regularHours: shift.regularHours ?? 8,
       weeklyOffDays: shift.weeklyOffDays || ["SUNDAY"],
@@ -336,6 +340,8 @@ function ShiftManagementPage() {
       name: form.name.trim(),
       startTime: form.startTime,
       endTime: form.endTime,
+      lunchStartTime: form.lunchStartTime || null,
+      lunchEndTime: form.lunchEndTime || null,
       graceMinutes: Number(form.graceMinutes),
       regularHours: Number(form.regularHours),
       weeklyOffDays: form.weeklyOffDays,
@@ -350,6 +356,22 @@ function ShiftManagementPage() {
     if (payload.endTime <= payload.startTime) {
       showNotice("error", "End time must be later than start time.");
       return;
+    }
+
+    if (Boolean(payload.lunchStartTime) !== Boolean(payload.lunchEndTime)) {
+      showNotice("error", "Enter both lunch start and lunch end times, or leave both empty.");
+      return;
+    }
+
+    if (payload.lunchStartTime) {
+      if (
+        payload.lunchEndTime <= payload.lunchStartTime ||
+        payload.lunchStartTime < payload.startTime ||
+        payload.lunchEndTime > payload.endTime
+      ) {
+        showNotice("error", "Lunch time must be later than its start and fall within shift hours.");
+        return;
+      }
     }
 
     if (
@@ -603,18 +625,9 @@ function ShiftManagementPage() {
           </p>
         </div>
 
-        {canManage && isManager && (
-          <button
-            onClick={openCreateForm}
-            className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            + Create Shift
-          </button>
-        )}
-
-        {canManage && isAdmin && (
+        {isAdmin && (
           <span className="text-xs text-slate-500">
-            Admin shift creation requires Branch API integration.
+            Only Admin can edit or delete shift definitions.
           </span>
         )}
       </div>
@@ -680,7 +693,7 @@ function ShiftManagementPage() {
           </div>
 
           {currentShift && (
-            <div className="grid gap-4 p-6 sm:grid-cols-3">
+            <div className="grid gap-4 p-6 sm:grid-cols-2 xl:grid-cols-4">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-medium text-slate-500">
@@ -719,6 +732,23 @@ function ShiftManagementPage() {
                         day.charAt(0) + day.slice(1).toLowerCase()
                     )
                     .join(", ") || "None"}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-slate-600">
+                    Lunch Time
+                  </p>
+                  <Clock3 size={20} className="text-amber-600" />
+                </div>
+                <p className="mt-4 text-xl font-bold text-slate-900">
+                  {currentShift.lunchStartTime && currentShift.lunchEndTime
+                    ? `${formatShiftTime(currentShift.lunchStartTime)} – ${formatShiftTime(currentShift.lunchEndTime)}`
+                    : "Not configured"}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Lunch can be started only within this window.
                 </p>
               </div>
             </div>
@@ -1240,7 +1270,7 @@ function ShiftManagementPage() {
 
       {/* Shift create / edit form */}
 
-      {showForm && (
+      {showForm && isAdmin && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-800">
@@ -1302,6 +1332,32 @@ function ShiftManagementPage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Lunch Start Time
+                </label>
+                <input
+                  type="time"
+                  name="lunchStartTime"
+                  value={form.lunchStartTime}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Lunch End Time
+                </label>
+                <input
+                  type="time"
+                  name="lunchEndTime"
+                  value={form.lunchEndTime}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">
                   Grace Minutes
                 </label>
                 <input
@@ -1322,7 +1378,7 @@ function ShiftManagementPage() {
                 <input
                   type="number"
                   name="regularHours"
-                  min="0.01"
+                  min="0.25"
                   max="24"
                   step="0.25"
                   value={form.regularHours}
@@ -1424,11 +1480,12 @@ function ShiftManagementPage() {
                   <tr>
                     <th className="px-5 py-3">Shift Name</th>
                     <th className="px-5 py-3">Timing</th>
+                    <th className="px-5 py-3">Lunch Time</th>
                     <th className="px-5 py-3">Regular Hours</th>
                     <th className="px-5 py-3">Grace</th>
                     <th className="px-5 py-3">Weekly Off</th>
                     <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Actions</th>
+                    {isAdmin && <th className="px-5 py-3">Actions</th>}
                   </tr>
                 </thead>
 
@@ -1441,6 +1498,11 @@ function ShiftManagementPage() {
                       <td className="px-5 py-4 text-slate-600">
                         {formatShiftTime(shift.startTime)} -{" "}
                         {formatShiftTime(shift.endTime)}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        {shift.lunchStartTime && shift.lunchEndTime
+                          ? `${formatShiftTime(shift.lunchStartTime)} - ${formatShiftTime(shift.lunchEndTime)}`
+                          : "Not configured"}
                       </td>
                       <td className="px-5 py-4 text-slate-600">
                         {shift.regularHours} hrs
@@ -1467,7 +1529,8 @@ function ShiftManagementPage() {
                           {shift.status}
                         </span>
                       </td>
-                      <td className="px-5 py-4">
+                      {isAdmin && (
+                        <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <button
                             onClick={() => openEditForm(shift)}
@@ -1494,7 +1557,8 @@ function ShiftManagementPage() {
                             Delete
                           </button>
                         </div>
-                      </td>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
