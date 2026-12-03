@@ -22,6 +22,7 @@ import {
 
 function EmployeeLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [profile, setProfile] = useState(() => {
     const user = getCurrentUser() || {};
     return {
@@ -158,19 +159,35 @@ function EmployeeLayout() {
         : "text-slate-300 hover:bg-white/[0.07] hover:text-white"
     }`;
 
-  return (
-    <div className="min-h-screen bg-[#f5f7fb]">
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col
+ return (
+  <div className="min-h-screen bg-[#f5f7fb]">
+    {mobileOpen && (
+      <button
+        type="button"
+        aria-label="Close sidebar"
+        onClick={() => setMobileOpen(false)}
+        className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+      />
+      )}
+
+    <aside
+      className={`fixed inset-y-0 left-0 z-50 flex flex-col
         bg-gradient-to-b from-[#111827] via-[#172554] to-[#312e81]
         text-white transition-all duration-300
-        ${collapsed ? "w-20" : "w-64"}`}
-      >
+        ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
+        lg:translate-x-0
+        ${collapsed ? "lg:w-20" : "lg:w-64"}
+        w-64`}
+    >
         {/* Brand */}
         <div className="flex h-20 shrink-0 items-center gap-3 border-b border-white/10 px-5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg">
-            <UserRound size={23} />
-          </div>
+         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-lg">
+  <img
+    src="/thyo-logo.jpeg"
+    alt="THYO Softtech"
+    className="h-full w-full object-contain"
+  />
+</div>
 
           {!collapsed && (
             <div className="min-w-0">
@@ -219,6 +236,7 @@ function EmployeeLayout() {
                         key={item.path}
                         to={item.path}
                         title={collapsed ? item.name : undefined}
+                        onClick={() => setMobileOpen(false)}
                         className={linkClass}
                       >
                         <Icon size={20} className="shrink-0" />
@@ -236,6 +254,7 @@ function EmployeeLayout() {
           <NavLink
             to="/employee/notifications"
             title={collapsed ? "Notifications" : undefined}
+              onClick={() => setMobileOpen(false)}
             className={linkClass}
           >
             <Bell size={20} className="shrink-0" />
@@ -245,6 +264,7 @@ function EmployeeLayout() {
           <NavLink
             to="/employee/settings"
             title={collapsed ? "Settings" : undefined}
+            onClick={() => setMobileOpen(false)}
             className={`${linkClass} mt-1.5`}
           >
             <Settings size={20} className="shrink-0" />
@@ -268,6 +288,7 @@ function EmployeeLayout() {
             <NavLink
               to="/employee/profile"
               title={collapsed ? "My Profile" : undefined}
+              onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl p-2.5 transition-all duration-200 ${
                   isActive
@@ -305,15 +326,21 @@ function EmployeeLayout() {
 
       {/* Main content */}
       <div
-        className={`min-h-screen transition-all duration-300 ${
-          collapsed ? "ml-20" : "ml-64"
-        }`}
-      >
+  className={`min-h-screen transition-all duration-300 ${
+    collapsed ? "lg:ml-20" : "lg:ml-64"
+  }`}
+>
         <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-gray-200 bg-white/95 px-5 backdrop-blur-md sm:px-7">
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => setCollapsed((value) => !value)}
+             onClick={() => {
+  if (window.innerWidth < 1024) {
+    setMobileOpen((value) => !value);
+  } else {
+    setCollapsed((value) => !value);
+  }
+}}
               className="rounded-xl border border-gray-200 p-2.5 text-gray-600 transition hover:bg-indigo-50 hover:text-indigo-600"
               aria-label="Toggle sidebar"
             >
