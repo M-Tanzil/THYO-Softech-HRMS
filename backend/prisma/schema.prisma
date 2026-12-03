@@ -27,7 +27,7 @@ model User {
 
   attendanceAdjustmentsApproved AttendanceAdjustment[] @relation("AttendanceAdjustmentApprovedBy")
 
-  overtimeRecordsApproved OvertimeRecord[] @relation("OvertimeApprovedBy")
+  overtimeRecordsApproved   OvertimeRecord[]  @relation("OvertimeApprovedBy")
   overtimeRequestsSubmitted OvertimeRequest[] @relation("OvertimeRequestSubmitter")
   overtimeRequestsReviewed  OvertimeRequest[] @relation("OvertimeRequestReviewer")
 
@@ -65,9 +65,9 @@ model User {
 
   fundAllocations FundAllocation[] @relation("FundAllocatedBy")
 
-  expenseRequestsApproved ExpenseRequest[] @relation("ExpenseApprover")
+  expenseRequestsApproved      ExpenseRequest[]     @relation("ExpenseApprover")
   shiftChangeRequestsSubmitted ShiftChangeRequest[] @relation("ShiftChangeRequestSubmitter")
-shiftChangeRequestsReviewed  ShiftChangeRequest[] @relation("ShiftChangeRequestReviewer")
+  shiftChangeRequestsReviewed  ShiftChangeRequest[] @relation("ShiftChangeRequestReviewer")
 }
 
 model Role {
@@ -158,11 +158,11 @@ model Company {
   jobRequisitions   JobRequisition[]
   performanceCycles PerformanceCycle[]
 
-  wallets       Wallet[]
-  holidays      Holiday[]
-  announcements Announcement[]
-  auditLogs     AuditLog[]
-  documentTypes DocumentType[]
+  wallets             Wallet[]
+  holidays            Holiday[]
+  announcements       Announcement[]
+  auditLogs           AuditLog[]
+  documentTypes       DocumentType[]
   shiftChangeRequests ShiftChangeRequest[]
 }
 
@@ -204,8 +204,8 @@ model Branch {
 
   auditLogs AuditLog[]
 
-  jobRequisitions JobRequisition[]
-  tasks           Task[]
+  jobRequisitions     JobRequisition[]
+  tasks               Task[]
   shiftChangeRequests ShiftChangeRequest[]
 }
 
@@ -244,28 +244,30 @@ model Designation {
 }
 
 model Shift {
-  id            String   @id @default(uuid()) @db.Uuid
-  companyId     String   @map("company_id") @db.Uuid
-  branchId      String   @map("branch_id") @db.Uuid
-  name          String
-  startTime     DateTime @map("start_time") @db.Time(0)
-  endTime       DateTime @map("end_time") @db.Time(0)
-  lunchStartTime DateTime? @map("lunch_start_time") @db.Time(0)
-  lunchEndTime   DateTime? @map("lunch_end_time") @db.Time(0)
-  graceMinutes  Int?     @map("grace_minutes")
-  regularHours  Decimal? @map("regular_hours") @db.Decimal(5, 2)
-  weeklyOffDays String[] @default(["SUNDAY"]) @map("weekly_off_days")
-  status        String?
+  id                   String    @id @default(uuid()) @db.Uuid
+  companyId            String    @map("company_id") @db.Uuid
+  branchId             String    @map("branch_id") @db.Uuid
+  name                 String
+  startTime            DateTime  @map("start_time") @db.Time(0)
+  endTime              DateTime  @map("end_time") @db.Time(0)
+  lunchDurationMinutes Int       @default(60) @map("lunch_duration_minutes")
+  lunchStartTime       DateTime? @map("lunch_start_time") @db.Time(0)
+  lunchEndTime         DateTime? @map("lunch_end_time") @db.Time(0)
+  graceMinutes         Int?      @map("grace_minutes")
+  regularHours         Decimal?  @map("regular_hours") @db.Decimal(5, 2)
+  weeklyOffDays        String[]  @default(["SUNDAY"]) @map("weekly_off_days")
+  status               String?
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
-  attendance Attendance[]
-  employees  Employee[]
+  attendance             Attendance[]
+  employees              Employee[]
   currentShiftRequests   ShiftChangeRequest[] @relation("CurrentShiftChangeRequest")
   requestedShiftRequests ShiftChangeRequest[] @relation("RequestedShiftChangeRequest")
 }
+
 model Employee {
   id                   String    @id @default(uuid()) @db.Uuid
   userId               String    @unique @map("user_id") @db.Uuid
@@ -293,7 +295,7 @@ model Employee {
   updatedAt            DateTime  @updatedAt @map("updated_at")
   wfhAttendanceEnabled Boolean   @default(false) @map("wfh_attendance_enabled")
   overtimeEnabled      Boolean   @default(false) @map("overtime_enabled")
-  user User @relation(fields: [userId], references: [id])
+  user                 User      @relation(fields: [userId], references: [id])
 
   company Company @relation(fields: [companyId], references: [id])
 
@@ -307,15 +309,16 @@ model Employee {
 
   subordinates Employee[] @relation("EmployeeManager")
 
-  branchHistory         EmployeeBranchHistory[]     @relation("EmployeeBranchHistoryEmployee")
-  wfhVerifications      WfhAttendanceVerification[]
-  attendance            Attendance[]
-  lunchBreaks           AttendanceLunchBreak[]
-  attendanceLogs        AttendanceLog[]
-  attendanceAdjustments AttendanceAdjustment[]
+  branchHistory           EmployeeBranchHistory[]     @relation("EmployeeBranchHistoryEmployee")
+  wfhVerifications        WfhAttendanceVerification[]
+  attendance              Attendance[]
+  lunchBreaks             AttendanceLunchBreak[]
+  attendanceLogs          AttendanceLog[]
+  attendanceAdjustments   AttendanceAdjustment[]
+  attendanceConfirmations AttendanceConfirmation[]
 
-  overtimeRecords OvertimeRecord[]
-  overtimeRequests OvertimeRequest[]
+  overtimeRecords     OvertimeRecord[]
+  overtimeRequests    OvertimeRequest[]
   shiftChangeRequests ShiftChangeRequest[] @relation("ShiftChangeRequestEmployee")
 
   leaveBalances LeaveBalance[]
@@ -380,6 +383,8 @@ model Attendance {
   overtimeStatus    String?  @map("overtime_status")
   overtimeAlertSent Boolean  @default(false) @map("overtime_alert_sent")
   remarks           String?
+  needsReview Boolean @default(false) @map("needs_review")
+  reviewReason String? @map("review_reason")
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
@@ -395,6 +400,8 @@ model Attendance {
   adjustments AttendanceAdjustment[]
 
   overtimeRecords OvertimeRecord[]
+
+  confirmations AttendanceConfirmation[]
 
   @@unique([employeeId, attendanceDate])
   @@map("attendance")
@@ -416,6 +423,25 @@ model AttendanceLog {
   attendance Attendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
 
   @@map("attendance_logs")
+}
+
+model AttendanceConfirmation {
+  id           String    @id @default(uuid()) @db.Uuid
+  attendanceId String    @map("attendance_id") @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  scheduledAt  DateTime  @map("scheduled_at")
+  expiresAt    DateTime  @map("expires_at")
+  respondedAt  DateTime? @map("responded_at")
+  response     String?
+  status       String    @default("PENDING")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  attendance Attendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  employee   Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([attendanceId, scheduledAt])
+  @@index([employeeId, status])
+  @@map("attendance_confirmations")
 }
 
 model AttendanceAdjustment {
@@ -463,18 +489,18 @@ model AttendancePolicy {
 }
 
 model OvertimeRecord {
-  id            String    @id @default(uuid()) @db.Uuid
-  employeeId    String    @map("employee_id") @db.Uuid
-  attendanceId  String    @map("attendance_id") @db.Uuid
-  overtimeDate  DateTime  @map("overtime_date") @db.Date
-  regularHours  Decimal   @map("regular_hours") @db.Decimal(5, 2)
-  actualHours   Decimal   @map("actual_hours") @db.Decimal(5, 2)
-  overtimeHours Decimal   @map("overtime_hours") @db.Decimal(5, 2)
-  rejectionReason String? @map("rejection_reason")
-  status        String
-  approvedBy    String?   @map("approved_by") @db.Uuid
-  approvedAt    DateTime? @map("approved_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
+  id              String    @id @default(uuid()) @db.Uuid
+  employeeId      String    @map("employee_id") @db.Uuid
+  attendanceId    String    @map("attendance_id") @db.Uuid
+  overtimeDate    DateTime  @map("overtime_date") @db.Date
+  regularHours    Decimal   @map("regular_hours") @db.Decimal(5, 2)
+  actualHours     Decimal   @map("actual_hours") @db.Decimal(5, 2)
+  overtimeHours   Decimal   @map("overtime_hours") @db.Decimal(5, 2)
+  rejectionReason String?   @map("rejection_reason")
+  status          String
+  approvedBy      String?   @map("approved_by") @db.Uuid
+  approvedAt      DateTime? @map("approved_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
 
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
@@ -484,6 +510,7 @@ model OvertimeRecord {
 
   @@map("overtime_records")
 }
+
 model OvertimeRequest {
   id              String    @id @default(uuid()) @db.Uuid
   employeeId      String    @map("employee_id") @db.Uuid
@@ -505,8 +532,6 @@ model OvertimeRequest {
   submitter User @relation("OvertimeRequestSubmitter", fields: [submittedBy], references: [id])
 
   reviewer User? @relation("OvertimeRequestReviewer", fields: [reviewedBy], references: [id])
-
- 
 
   @@index([employeeId, status])
   @@index([submittedBy])
@@ -1324,7 +1349,7 @@ model AttendanceLunchBreak {
 
   attendance Attendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
   employee   Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-
+  alertDismissedAt DateTime? @map("alert_dismissed_at")
   @@unique([employeeId, attendanceId])
   @@map("attendance_lunch_breaks")
 }
@@ -1346,6 +1371,7 @@ model WfhAttendanceVerification {
   @@index([employeeId, status])
   @@map("wfh_attendance_verifications")
 }
+
 model ShiftChangeRequest {
   id               String    @id @default(uuid()) @db.Uuid
   employeeId       String    @map("employee_id") @db.Uuid
@@ -1364,13 +1390,13 @@ model ShiftChangeRequest {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  employee Employee @relation("ShiftChangeRequestEmployee", fields: [employeeId], references: [id], onDelete: Restrict)
-  submitter User @relation("ShiftChangeRequestSubmitter", fields: [submittedBy], references: [id], onDelete: Restrict)
-  reviewer User? @relation("ShiftChangeRequestReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
-  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  currentShift Shift? @relation("CurrentShiftChangeRequest", fields: [currentShiftId], references: [id], onDelete: SetNull)
-  requestedShift Shift @relation("RequestedShiftChangeRequest", fields: [requestedShiftId], references: [id], onDelete: Restrict)
+  employee       Employee @relation("ShiftChangeRequestEmployee", fields: [employeeId], references: [id], onDelete: Restrict)
+  submitter      User     @relation("ShiftChangeRequestSubmitter", fields: [submittedBy], references: [id], onDelete: Restrict)
+  reviewer       User?    @relation("ShiftChangeRequestReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  branch         Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  currentShift   Shift?   @relation("CurrentShiftChangeRequest", fields: [currentShiftId], references: [id], onDelete: SetNull)
+  requestedShift Shift    @relation("RequestedShiftChangeRequest", fields: [requestedShiftId], references: [id], onDelete: Restrict)
 
   @@index([employeeId, status])
   @@index([submittedBy])
