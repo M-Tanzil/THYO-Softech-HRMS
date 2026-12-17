@@ -1,4 +1,5 @@
-﻿import "dotenv/config";
+﻿
+import "dotenv/config";
 
 import express from "express";
 import cors from "cors";
@@ -12,6 +13,8 @@ import attendanceRoutes from "./modules/attendance/attendance.routes.js";
 import overtimeRoutes from "./modules/overtime/overtime.routes.js";
 import shiftRoutes from "./modules/shifts/shift.routes.js";
 import shiftChangeRequestRoutes from "./modules/shift-change-requests/shift-change-request.routes.js";
+
+import { startAttendanceScheduler } from "./modules/attendance/attendance-scheduler.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -58,4 +61,6 @@ app.get("/api/health/db", async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`THYO Softtech HRMS Backend running on port ${PORT}`);
+
+  startAttendanceScheduler();
 });

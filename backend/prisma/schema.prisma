@@ -132,16 +132,19 @@ model RefreshToken {
 }
 
 model Company {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  legalName String?  @map("legal_name")
-  logo      String?
-  email     String?
-  phone     String?
-  address   String?
-  status    String?
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id                                          String                    @id @default(uuid()) @db.Uuid
+  name                                        String
+  legalName                                   String?                   @map("legal_name")
+  logo                                        String?
+  email                                       String?
+  phone                                       String?
+  address                                     String?
+  status                                      String?
+  createdAt                                   DateTime                  @default(now()) @map("created_at")
+  updatedAt                                   DateTime                  @updatedAt @map("updated_at")
+  attendanceConfirmationIntervalMinutes       Int                       @default(30) @map("attendance_confirmation_interval_minutes")
+  attendanceConfirmationResponseWindowMinutes Int                       @default(5) @map("attendance_confirmation_response_window_minutes")
+  attendancePeriodClosures                    AttendancePeriodClosure[]
 
   branches     Branch[]
   departments  Department[]
@@ -186,7 +189,8 @@ model Branch {
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  attendancePeriodClosures AttendancePeriodClosure[]
+  company                  Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   departments Department[]
   shifts      Shift[]
@@ -383,8 +387,8 @@ model Attendance {
   overtimeStatus    String?  @map("overtime_status")
   overtimeAlertSent Boolean  @default(false) @map("overtime_alert_sent")
   remarks           String?
-  needsReview Boolean @default(false) @map("needs_review")
-  reviewReason String? @map("review_reason")
+  needsReview       Boolean  @default(false) @map("needs_review")
+  reviewReason      String?  @map("review_reason")
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
@@ -1347,9 +1351,10 @@ model AttendanceLunchBreak {
   updatedAt       DateTime  @updatedAt @map("updated_at")
   endedAt         DateTime? @map("ended_at")
 
-  attendance Attendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
-  employee   Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  alertDismissedAt DateTime? @map("alert_dismissed_at")
+  attendance       Attendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  employee         Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  alertDismissedAt DateTime?  @map("alert_dismissed_at")
+
   @@unique([employeeId, attendanceId])
   @@map("attendance_lunch_breaks")
 }
@@ -1404,4 +1409,28 @@ model ShiftChangeRequest {
   @@index([branchId, status])
   @@index([companyId, status])
   @@map("shift_change_requests")
+}
+
+model AttendancePeriodClosure {
+  id             String   @id @default(uuid()) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  month          Int
+  year           Int
+  status         String   @default("FINALIZED")
+  finalizedBy    String   @map("finalized_by") @db.Uuid
+  finalizedAt    DateTime @default(now()) @map("finalized_at")
+  totalEmployees Int      @default(0) @map("total_employees")
+  totalPresent   Int      @default(0) @map("total_present")
+  totalHalfDays  Int      @default(0) @map("total_half_days")
+  totalAbsent    Int      @default(0) @map("total_absent")
+  totalReviews   Int      @default(0) @map("total_reviews")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, month, year])
+  @@index([companyId, year, month])
+  @@map("attendance_period_closures")
 }

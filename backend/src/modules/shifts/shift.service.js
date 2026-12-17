@@ -1,4 +1,3 @@
-
 import prisma from "../../config/prisma.js";
 import { SHIFT_STATUS } from "./shift.constants.js";
 
@@ -30,36 +29,6 @@ const validateTimeRange = (startTime, endTime) => {
 
   if (end <= start) {
     throw new Error("End time must be later than start time for this shift");
-  }
-};
-
-const validateLunchTimeRange = (
-  shiftStartTime,
-  shiftEndTime,
-  lunchStartTime,
-  lunchEndTime
-) => {
-  if (!lunchStartTime && !lunchEndTime) return;
-
-  if (!lunchStartTime || !lunchEndTime) {
-    throw new Error(
-      "Both lunch start time and lunch end time are required"
-    );
-  }
-
-  const shiftStart = timeToMinutes(shiftStartTime);
-  const shiftEnd = timeToMinutes(shiftEndTime);
-  const lunchStart = timeToMinutes(lunchStartTime);
-  const lunchEnd = timeToMinutes(lunchEndTime);
-
-  if (lunchEnd <= lunchStart) {
-    throw new Error("Lunch end time must be later than lunch start time");
-  }
-
-  if (lunchStart < shiftStart || lunchEnd > shiftEnd) {
-    throw new Error(
-      "Lunch time must fall within the shift working hours"
-    );
   }
 };
 
@@ -96,7 +65,7 @@ const findShiftInScope = async (shiftId, scope) => {
   return shift;
 };
 
-// Create a shift.
+// Create a shift. Lunch is configured as a duration, not a time window.
 export const createShift = async (data) => {
   const {
     companyId,
@@ -104,8 +73,7 @@ export const createShift = async (data) => {
     name,
     startTime,
     endTime,
-    lunchStartTime,
-    lunchEndTime,
+    lunchDurationMinutes = 60,
     graceMinutes,
     weeklyOffDays,
     status,
@@ -129,13 +97,6 @@ export const createShift = async (data) => {
 
   validateTimeRange(startTime, endTime);
 
-  validateLunchTimeRange(
-    startTime,
-    endTime,
-    lunchStartTime,
-    lunchEndTime
-  );
-
   const regularHours = calculateRegularHours(startTime, endTime);
 
   const existingShift = await prisma.shift.findFirst({
@@ -153,12 +114,11 @@ export const createShift = async (data) => {
       name,
       startTime: convertTimeStringToDate(startTime),
       endTime: convertTimeStringToDate(endTime),
-      lunchStartTime: lunchStartTime
-        ? convertTimeStringToDate(lunchStartTime)
-        : null,
-      lunchEndTime: lunchEndTime
-        ? convertTimeStringToDate(lunchEndTime)
-        : null,
+      lunchDurationMinutes,
+      // Legacy columns are retained for database compatibility.
+      // They are no longer used to determine when an employee can take lunch.
+      lunchStartTime: null,
+      lunchEndTime: null,
       graceMinutes,
       regularHours,
       weeklyOffDays,
@@ -217,7 +177,7 @@ export const getShiftById = async (shiftId, scope) => {
   return formatShift(shift);
 };
 
-// Update a shift, including its lunch schedule.
+// Update a shift. Existing lunch duration is preserved unless explicitly changed.
 export const updateShift = async (shiftId, data, scope) => {
   const existingShift = await findShiftInScope(shiftId, scope);
 
@@ -263,26 +223,9 @@ export const updateShift = async (shiftId, data, scope) => {
   const endTime =
     data.endTime ?? convertDateToTimeString(existingShift.endTime);
 
-  const lunchStartTime =
-    data.lunchStartTime !== undefined
-      ? data.lunchStartTime
-      : convertDateToTimeString(existingShift.lunchStartTime);
-
-  const lunchEndTime =
-    data.lunchEndTime !== undefined
-      ? data.lunchEndTime
-      : convertDateToTimeString(existingShift.lunchEndTime);
-
   validateTimeRange(startTime, endTime);
 
-  validateLunchTimeRange(
-    startTime,
-    endTime,
-    lunchStartTime,
-    lunchEndTime
-  );
-
- const regularHours = calculateRegularHours(startTime, endTime);
+  const regularHours = calculateRegularHours(startTime, endTime);
 
   const shift = await prisma.shift.update({
     where: { id: existingShift.id },
@@ -294,15 +237,8 @@ export const updateShift = async (shiftId, data, scope) => {
       ...(data.endTime !== undefined && {
         endTime: convertTimeStringToDate(data.endTime),
       }),
-      ...(data.lunchStartTime !== undefined && {
-        lunchStartTime: data.lunchStartTime
-          ? convertTimeStringToDate(data.lunchStartTime)
-          : null,
-      }),
-      ...(data.lunchEndTime !== undefined && {
-        lunchEndTime: data.lunchEndTime
-          ? convertTimeStringToDate(data.lunchEndTime)
-          : null,
+      ...(data.lunchDurationMinutes !== undefined && {
+        lunchDurationMinutes: data.lunchDurationMinutes,
       }),
       ...(data.graceMinutes !== undefined && {
         graceMinutes: data.graceMinutes,
