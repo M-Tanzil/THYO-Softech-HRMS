@@ -40,8 +40,7 @@ const initialForm = {
   name: "",
   startTime: "09:00",
   endTime: "18:00",
-  lunchStartTime: "",
-  lunchEndTime: "",
+  lunchDurationMinutes: 60,
   graceMinutes: 15,
   weeklyOffDays: ["SUNDAY"],
   status: "ACTIVE",
@@ -308,12 +307,7 @@ function ShiftManagementPage() {
       name: shift.name || "",
       startTime: formatShiftTime(shift.startTime) || "09:00",
       endTime: formatShiftTime(shift.endTime) || "18:00",
-      lunchStartTime: shift.lunchStartTime
-        ? formatShiftTime(shift.lunchStartTime)
-        : "",
-      lunchEndTime: shift.lunchEndTime
-        ? formatShiftTime(shift.lunchEndTime)
-        : "",
+      lunchDurationMinutes: shift.lunchDurationMinutes ?? 60,
       graceMinutes: shift.graceMinutes ?? 15,
       weeklyOffDays: shift.weeklyOffDays || ["SUNDAY"],
       status: shift.status || "ACTIVE",
@@ -353,8 +347,7 @@ function ShiftManagementPage() {
       name: form.name.trim(),
       startTime: form.startTime,
       endTime: form.endTime,
-      lunchStartTime: form.lunchStartTime || null,
-      lunchEndTime: form.lunchEndTime || null,
+      lunchDurationMinutes: Number(form.lunchDurationMinutes),
       graceMinutes: Number(form.graceMinutes),
       weeklyOffDays: form.weeklyOffDays,
       status: form.status,
@@ -370,26 +363,12 @@ function ShiftManagementPage() {
       return;
     }
 
-    if (Boolean(payload.lunchStartTime) !== Boolean(payload.lunchEndTime)) {
-      showNotice(
-        "error",
-        "Enter both lunch start and lunch end times, or leave both empty."
-      );
+    if (
+      !Number.isInteger(payload.lunchDurationMinutes) ||
+      payload.lunchDurationMinutes < 0
+    ) {
+      showNotice("error", "Lunch duration must be a non-negative whole number of minutes.");
       return;
-    }
-
-    if (payload.lunchStartTime) {
-      if (
-        payload.lunchEndTime <= payload.lunchStartTime ||
-        payload.lunchStartTime < payload.startTime ||
-        payload.lunchEndTime > payload.endTime
-      ) {
-        showNotice(
-          "error",
-          "Lunch time must be later than its start and fall within shift hours."
-        );
-        return;
-      }
     }
 
     if (
@@ -743,17 +722,15 @@ function ShiftManagementPage() {
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-medium text-slate-600">
-                    Lunch Time
+                    Lunch Duration
                   </p>
                   <Clock3 size={20} className="text-amber-600" />
                 </div>
                 <p className="mt-4 text-xl font-bold text-slate-900">
-                  {currentShift.lunchStartTime && currentShift.lunchEndTime
-                    ? `${formatShiftTime(currentShift.lunchStartTime)} – ${formatShiftTime(currentShift.lunchEndTime)}`
-                    : "Not configured"}
+                  {currentShift.lunchDurationMinutes ?? 0} minutes
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Lunch can be started only within this window.
+                  You can start your lunch break at any time during your shift.
                 </p>
               </div>
             </div>
@@ -1337,28 +1314,21 @@ function ShiftManagementPage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Lunch Start Time
+                  Lunch Duration (Minutes)
                 </label>
                 <input
-                  type="time"
-                  name="lunchStartTime"
-                  value={form.lunchStartTime}
+                  type="number"
+                  name="lunchDurationMinutes"
+                  min="0"
+                  step="1"
+                  value={form.lunchDurationMinutes}
                   onChange={handleChange}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                  placeholder="60"
                 />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Lunch End Time
-                </label>
-                <input
-                  type="time"
-                  name="lunchEndTime"
-                  value={form.lunchEndTime}
-                  onChange={handleChange}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Employees may start one lunch break at any time during the shift.
+                </p>
               </div>
 
               <div>
@@ -1487,7 +1457,7 @@ function ShiftManagementPage() {
                   <tr>
                     <th className="px-5 py-3">Shift Name</th>
                     <th className="px-5 py-3">Timing</th>
-                    <th className="px-5 py-3">Lunch Time</th>
+                    <th className="px-5 py-3">Lunch Duration</th>
                     <th className="px-5 py-3">Regular Hours</th>
                     <th className="px-5 py-3">Grace</th>
                     <th className="px-5 py-3">Weekly Off</th>
@@ -1507,9 +1477,7 @@ function ShiftManagementPage() {
                         {formatShiftTime(shift.endTime)}
                       </td>
                       <td className="px-5 py-4 text-slate-600">
-                        {shift.lunchStartTime && shift.lunchEndTime
-                          ? `${formatShiftTime(shift.lunchStartTime)} - ${formatShiftTime(shift.lunchEndTime)}`
-                          : "Not configured"}
+                        {shift.lunchDurationMinutes ?? 0} min
                       </td>
                       <td className="px-5 py-4 text-slate-600">
                         {shift.regularHours} hrs

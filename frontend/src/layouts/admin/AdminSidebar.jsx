@@ -27,6 +27,7 @@ const mainItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
   { label: "Employees", icon: UsersRound, path: "/admin/employees" },
   { label: "Attendance", icon: CalendarCheck, path: "/admin/attendance" },
+  { label: "Attendance Settings", icon: Settings2, path: "/admin/attendance-settings" },
   { label: "Leave", icon: CalendarClock, path: "/admin/leave" },
   { label: "Overtime", icon: Clock4, path: "/admin/overtime" },
   

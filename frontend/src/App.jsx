@@ -17,6 +17,9 @@ import EmployeeLayout from "./pages/employee/EmployeeLayout";
 import OvertimePage from "./features/overtime/pages/OvertimePage";
 import ShiftManagementPage from "./features/shifts/pages/ShiftManagementPage";
 import MyShiftPage from "./features/shifts/pages/MyShiftPage";
+import AttendancePage from "./features/attendance/pages/AttendancePage";
+import TeamAttendancePage from "./features/attendance/pages/TeamAttendancePage";
+import AttendanceSettingsPage from "./features/attendance/pages/AttendanceSettingsPage";
 
 import PayrollPage from "./features/payroll/pages/PayrollPage.jsx";
 
@@ -57,15 +60,12 @@ function App() {
             element={<Dashboard role="Admin" />}
           />
 
-          <Route
-            path="overtime"
-            element={<OvertimePage />}
-          />
+          <Route path="overtime" element={<OvertimePage />} />
 
-          <Route
-            path="shifts"
-            element={<ShiftManagementPage />}
-          />
+          <Route path="shifts" element={<ShiftManagementPage />} />
+          <Route path="attendance" element={<TeamAttendancePage />} />
+          <Route path="attendance-settings" element={<AttendanceSettingsPage />} />
+          
         </Route>
 
         {/* Manager Portal */}
@@ -87,21 +87,20 @@ function App() {
             element={<Dashboard role="Manager" />}
           />
 
-          <Route
-            path="overtime"
-            element={<OvertimePage />}
-          />
+          <Route path="overtime" element={<OvertimePage />} />
 
-          {/* Branch Shift Management */}
-          <Route
-            path="shifts"
-            element={<ShiftManagementPage />}
-          />
+          <Route path="shifts" element={<ShiftManagementPage />} />
 
           {/* Manager's Personal Shift */}
+          <Route path="my-shift" element={<MyShiftPage />} />
+
+          {/* Manager's Personal Attendance */}
+          <Route path="attendance" element={<AttendancePage />} />
+
+          {/* Manager's Team Attendance */}
           <Route
-            path="my-shift"
-            element={<MyShiftPage />}
+            path="team-attendance"
+            element={<TeamAttendancePage />}
           />
         </Route>
 
@@ -124,16 +123,15 @@ function App() {
             element={<Dashboard role="Employee" />}
           />
 
-          <Route
-            path="overtime"
-            element={<OvertimePage />}
-          />
+          <Route path="overtime" element={<OvertimePage />} />
+
+          <Route path="shifts" element={<ShiftManagementPage />} />
 
           {/* Employee's Personal Shift */}
-          <Route
-            path="shifts"
-            element={<MyShiftPage />}
-          />
+          <Route path="my-shift" element={<MyShiftPage />} />
+
+          {/* Employee's Personal Attendance */}
+          <Route path="attendance" element={<AttendancePage />} />
         </Route>
 
         {/* Payroll - Existing routes preserved */}

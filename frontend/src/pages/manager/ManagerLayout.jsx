@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { getCurrentUser } from "../../services/storage/currentUser";
 import { clearTokens } from "../../services/storage/authStorage";
+import GlobalAttendanceAlerts from "../../layouts/components/GlobalAttendanceAlerts";
 import {
   LayoutDashboard,
   UsersRound,
@@ -33,6 +34,7 @@ function ManagerLayout() {
     };
   });
 
+  // Load manager profile
   useEffect(() => {
     const loadProfile = () => {
       const user = getCurrentUser() || {};
@@ -70,9 +72,9 @@ function ManagerLayout() {
   }, []);
 
   const handleLogout = () => {
-  clearTokens();
-  window.location.href = "/login";
-};
+    clearTokens();
+    window.location.href = "/login";
+  };
 
   const menuItems = [
     {
@@ -88,23 +90,23 @@ function ManagerLayout() {
       section: "Workspace",
     },
     {
-      name: "Attendance",
+      name: "My Attendance",
       path: "/manager/attendance",
       icon: CalendarCheck,
       section: "Workspace",
     },
-     {
-  name: "My Shift",
-  path: "/manager/my-shift",
-  icon: CalendarClock,
-  section: "Workspace",
-},
     {
-  name: "Overtime",
-  path: "/manager/overtime",
-  icon: Clock,
-  section: "Workspace",
-},
+      name: "My Shift",
+      path: "/manager/my-shift",
+      icon: CalendarClock,
+      section: "Workspace",
+    },
+    {
+      name: "Overtime",
+      path: "/manager/overtime",
+      icon: Clock,
+      section: "Workspace",
+    },
     {
       name: "Leave Requests",
       path: "/manager/leave",
@@ -112,12 +114,17 @@ function ManagerLayout() {
       section: "Workspace",
     },
     {
+      name: "Team Attendance",
+      path: "/manager/team-attendance",
+      icon: CalendarCheck,
+      section: "Team Management",
+    },
+    {
       name: "Shift Schedule",
       path: "/manager/shifts",
       icon: Clock,
       section: "Team Management",
     },
-   
     {
       name: "Team Calendar",
       path: "/manager/calendar",
@@ -170,6 +177,9 @@ function ManagerLayout() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fb]">
+
+      <GlobalAttendanceAlerts />
+
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex flex-col
         bg-gradient-to-b from-[#111827] via-[#172554] to-[#312e81]

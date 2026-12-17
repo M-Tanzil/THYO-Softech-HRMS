@@ -17,11 +17,13 @@
     "bcrypt": "latest",
     "cors": "latest",
     "dotenv": "latest",
+    "exceljs": "^4.4.0",
     "express": "latest",
     "helmet": "latest",
     "jsonwebtoken": "latest",
     "morgan": "latest",
     "multer": "latest",
+    "node-cron": "^4.6.0",
     "pg": "^8.23.1",
     "zod": "latest"
   },

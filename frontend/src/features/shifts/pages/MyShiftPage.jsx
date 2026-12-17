@@ -275,12 +275,12 @@ function MyShiftPage() {
               </p>
             </div>
 
-            {/* Lunch Time */}
+            {/* Lunch Duration */}
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg shadow-orange-300/40">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-slate-500">
-                  Lunch Time
+                  Lunch Duration
                 </p>
 
                 <div className="rounded-xl bg-orange-50 p-3 text-orange-600 shadow-md shadow-orange-200/60">
@@ -288,11 +288,12 @@ function MyShiftPage() {
                 </div>
               </div>
 
-              <p className="mt-4 text-xl font-bold text-slate-900">
-                {currentShift.lunchStartTime &&
-                currentShift.lunchEndTime
-                  ? `${formatShiftTime(currentShift.lunchStartTime)} – ${formatShiftTime(currentShift.lunchEndTime)}`
-                  : "Not configured"}
+              <p className="mt-4 text-3xl font-bold text-slate-900">
+                {currentShift.lunchDurationMinutes ?? 60} min
+              </p>
+
+              <p className="mt-1 text-xs text-slate-500">
+                You can start your one lunch break at any time during your shift.
               </p>
             </div>
 
