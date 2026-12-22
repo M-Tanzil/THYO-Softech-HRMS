@@ -28,7 +28,9 @@ function getLocalDateString(date, timeZone = "Asia/Kolkata") {
 
   return `${values.year}-${values.month}-${values.day}`;
 }
-
+const isMissedActivityConfirmationReason = (reason) =>
+  typeof reason === "string" &&
+  reason.startsWith("MISSED_ACTIVITY_CONFIRMATIONS");
 /**
  * Store date-only values consistently as UTC midnight.
  * PostgreSQL DATE columns do not represent a time of day.
@@ -1083,8 +1085,8 @@ export const checkOut = async ({
         needsReview = true;
         reviewReason = "MISSED_CHECKOUT";
       } else if (
-        currentAttendance.reviewReason === "MISSED_ACTIVITY_CONFIRMATIONS"
-      ) {
+  isMissedActivityConfirmationReason(currentAttendance.reviewReason)
+) {
         status = ATTENDANCE_STATUS.HALF_DAY;
         needsReview = true;
         reviewReason = "MISSED_ACTIVITY_CONFIRMATIONS";
@@ -1608,7 +1610,7 @@ export const getTeamAttendanceAnalytics = async ({
     }
 
     if (
-      record.reviewReason === "MISSED_ACTIVITY_CONFIRMATIONS" ||
+      isMissedActivityConfirmationReason(record.reviewReason) ||
       record.confirmations.some(
         (item) => item.status === "MISSED"
       )
@@ -1726,7 +1728,14 @@ export const getAttendanceReviewQueue = async ({
         ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
       },
     },
-    ...(reviewReason ? { reviewReason } : {}),
+    ...(reviewReason
+  ? {
+      reviewReason:
+        reviewReason === "MISSED_ACTIVITY_CONFIRMATIONS"
+          ? { startsWith: "MISSED_ACTIVITY_CONFIRMATIONS" }
+          : reviewReason,
+    }
+  : {}),
   };
 
   const [total, records] = await prisma.$transaction([
@@ -1888,8 +1897,8 @@ export const resolveAttendanceReview = async ({
     // 1. MISSED ACTIVITY CONFIRMATIONS
     // --------------------------------------------------
     if (
-      attendance.reviewReason === "MISSED_ACTIVITY_CONFIRMATIONS"
-    ) {
+  isMissedActivityConfirmationReason(attendance.reviewReason)
+) {
       const allowedActions = [
         "MARK_HALF_DAY",
         "MARK_PRESENT",
@@ -2331,11 +2340,20 @@ export const finalizeAttendancePeriod = async ({ companyId, branchId, month, yea
     }
 
     const existingClosures = readiness.filter((item) => item.alreadyFinalized);
-    if (existingClosures.length === readiness.length) {
-      const error = new Error("This attendance period is already finalized");
-      error.statusCode = 409;
-      throw error;
-    }
+
+if (existingClosures.length > 0) {
+  const error = new Error(
+    "Attendance period is already finalized for one or more branches. Company-wide finalization is blocked."
+  );
+  error.statusCode = 409;
+  error.details = {
+    finalizedBranches: existingClosures.map((branch) => ({
+      branchId: branch.branchId,
+      branchName: branch.branchName,
+    })),
+  };
+  throw error;
+}
 
     const created = [];
     for (const branch of branches) {
