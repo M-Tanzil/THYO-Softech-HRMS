@@ -39,10 +39,13 @@ const getAuthenticatedEmployeeId = async (req) => {
     throw error;
   }
 
-  const employee = await prisma.employee.findUnique({
-    where: { userId: req.user.id },
-    select: { id: true },
-  });
+  const employee = await prisma.employee.findFirst({
+  where: {
+    userId: req.user.id,
+    companyId: req.user.companyId,
+  },
+  select: { id: true },
+});
 
   if (!employee) {
     const error = new Error("No employee profile is linked to this user");

@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { attendanceApi } from "../api/attendanceApi";
+import { RefreshCw } from "lucide-react";
 
 const formatDate = (date) => {
   if (!date) return "—";
@@ -461,6 +462,8 @@ function AttendanceReviewQueue() {
 }
 
 export default function TeamAttendancePage() {
+  const queryClient = useQueryClient();
+
   const [filters, setFilters] = useState({
     startDate: "",
     endDate: "",
@@ -477,6 +480,36 @@ export default function TeamAttendancePage() {
   const [exportYear, setExportYear] = useState(String(now.getFullYear()));
   const [exportingEmployeeId, setExportingEmployeeId] = useState(null);
   const [exportingMonthly, setExportingMonthly] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    try {
+      setRefreshing(true);
+
+      await Promise.all([
+        queryClient.refetchQueries({
+          queryKey: ["team-attendance"],
+          type: "active",
+        }),
+        queryClient.refetchQueries({
+          queryKey: ["team-attendance-analytics"],
+          type: "active",
+        }),
+        queryClient.refetchQueries({
+          queryKey: ["attendance-review-queue"],
+          type: "active",
+        }),
+      ]);
+    } catch (error) {
+      window.alert(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Unable to refresh attendance data."
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const downloadExcel = (response, fallbackName) => {
     const blob = new Blob([response.data], {
@@ -631,8 +664,13 @@ export default function TeamAttendancePage() {
     });
   };
 
-  return (
-    <div className="space-y-6 p-4 md:p-6">
+  // Keep the rest of your existing JSX unchanged.
+
+
+return (
+  <div className="space-y-6 p-4 md:p-6">
+    {/* Page heading and refresh button */}
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold text-[#102D50]">
           Team Attendance
@@ -641,6 +679,19 @@ export default function TeamAttendancePage() {
           Monitor branch attendance, monthly trends, and employee records.
         </p>
       </div>
+
+      <button
+        type="button"
+        onClick={handleRefresh}
+        disabled={refreshing}
+        className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <RefreshCw
+          className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+        />
+        {refreshing ? "Refreshing..." : "Refresh"}
+      </button>
+    </div>
 
       {/* Excel exports */}
       <div className="flex flex-col gap-3 rounded-xl border border-blue-100 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between">
@@ -1048,15 +1099,15 @@ export default function TeamAttendancePage() {
                         {formatDate(record.attendanceDate)}
                       </td>
                       <td className="px-4 py-3 text-gray-600">
-  <div className="font-medium text-gray-800">
-    {record.shift?.name || "—"}
-  </div>
-  {record.shift?.startTime && record.shift?.endTime && (
-    <div className="mt-1 text-xs text-gray-500">
-      {formatTime(record.shift.startTime)} – {formatTime(record.shift.endTime)}
-    </div>
-  )}
-</td>
+                      <div className="font-medium text-gray-800">
+                        {record.shift?.name || "—"}
+                      </div>
+                      {record.shift?.startTime && record.shift?.endTime && (
+                        <div className="mt-1 text-xs text-gray-500">
+                          {formatTime(record.shift.startTime)} – {formatTime(record.shift.endTime)}
+                        </div>
+                      )}
+                    </td>
                       <td className="px-4 py-3 text-gray-600">
                         {formatTime(checkIn?.eventTime)}
                       </td>

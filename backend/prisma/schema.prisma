@@ -436,6 +436,7 @@ model AttendanceConfirmation {
   scheduledAt  DateTime  @map("scheduled_at")
   expiresAt    DateTime  @map("expires_at")
   respondedAt  DateTime? @map("responded_at")
+  missedAt DateTime? @map("missed_at")
   response     String?
   status       String    @default("PENDING")
   createdAt    DateTime  @default(now()) @map("created_at")
