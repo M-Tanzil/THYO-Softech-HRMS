@@ -1,4 +1,4 @@
-
+﻿
 import {
   BrowserRouter,
   Navigate,
@@ -21,7 +21,6 @@ import AttendancePage from "./features/attendance/pages/AttendancePage";
 import TeamAttendancePage from "./features/attendance/pages/TeamAttendancePage";
 import AttendanceSettingsPage from "./features/attendance/pages/AttendanceSettingsPage";
 
-import PayrollPage from "./features/payroll/pages/PayrollPage.jsx";
 
 const adminRoles = [
   "SUPER ADMIN",
@@ -134,25 +133,6 @@ function App() {
           <Route path="attendance" element={<AttendancePage />} />
         </Route>
 
-        {/* Payroll - Existing routes preserved */}
-        <Route
-          path="/payroll"
-          element={
-            <ProtectedRoute allowedRoles={adminRoles}>
-              <PayrollPage />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/payroll/:payrollId"
-          element={
-            <ProtectedRoute allowedRoles={adminRoles}>
-              <PayrollPage />
-            </ProtectedRoute>
-          }
-        />
-
         {/* Default Routes */}
         <Route
           path="/"
@@ -169,3 +149,4 @@ function App() {
 }
 
 export default App;
+
