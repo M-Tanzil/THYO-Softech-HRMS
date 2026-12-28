@@ -21,13 +21,15 @@ import {
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
-import { clearTokens } from "../../services/storage/authStorage";
+import { logoutUser } from "../../services/auth/logout";
 
 const mainItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
   { label: "Employees", icon: UsersRound, path: "/admin/employees" },
   { label: "Attendance", icon: CalendarCheck, path: "/admin/attendance" },
+  { label: "Attendance Settings", icon: Settings2, path: "/admin/attendance-settings" },
   { label: "Leave", icon: CalendarClock, path: "/admin/leave" },
+  { label: "Overtime", icon: Clock4, path: "/admin/overtime" },
 ];
 
 const organizationItems = [
@@ -105,10 +107,9 @@ function AdminSidebar({
   mobileOpen,
   onMobileClose,
 }) {
-  const handleLogout = () => {
-    clearTokens();
-    window.location.replace("/login");
-  };
+ const handleLogout = () => {
+  logoutUser();
+};
 
   return (
     <>
@@ -127,7 +128,6 @@ function AdminSidebar({
         lg:translate-x-0 lg:max-w-none lg:transition-[width]
         ${collapsed ? "lg:w-20" : "lg:w-64"}`}
       >
-        {/* Brand with THYO Softtech Logo */}
         <div
           className={`relative flex h-20 shrink-0 items-center border-b border-white/[0.08] ${
             collapsed ? "justify-center px-2" : "justify-between px-4"
@@ -180,7 +180,6 @@ function AdminSidebar({
           </button>
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 pb-5 pt-2 [scrollbar-color:#34385a_transparent] [scrollbar-width:thin]">
           <SidebarSection
             title="Main Menu"
@@ -204,7 +203,6 @@ function AdminSidebar({
           />
         </nav>
 
-        {/* Footer */}
         <div className="shrink-0 border-t border-white/[0.08] p-3">
           <div
             className={`flex items-center gap-3 rounded-xl border border-white/[0.06] bg-gradient-to-r from-indigo-500/[0.10] to-purple-500/[0.10] p-3 ${

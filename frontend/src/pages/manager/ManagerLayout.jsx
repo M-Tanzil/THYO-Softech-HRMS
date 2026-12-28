@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { getCurrentUser } from "../../services/storage/currentUser";
+import { logoutUser } from "../../services/auth/logout";
 import {
   LayoutDashboard,
   UsersRound,
@@ -68,12 +69,9 @@ function ManagerLayout() {
     };
   }, []);
 
-  const handleLogout = () => {
-    // Preserve the project's existing logout behavior.
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    window.location.href = "/login";
-  };
+ const handleLogout = () => {
+  logoutUser();
+};
 
   const menuItems = [
     {
@@ -102,7 +100,7 @@ function ManagerLayout() {
     },
     {
       name: "Shift Schedule",
-      path: "/manager/shifts",
+      path: "/manager/my-shift",
       icon: Clock,
       section: "Team Management",
     },
@@ -190,25 +188,26 @@ function ManagerLayout() {
                 </p>
               )}
 
-              <nav className="space-y-2">
-                {menuItems
-                  .filter((item) => item.section === section)
-                  .map((item) => {
-                    const Icon = item.icon;
 
-                    return (
-                      <NavLink
-                        key={item.path}
-                        to={item.path}
-                        title={collapsed ? item.name : undefined}
-                        className={linkClass}
-                      >
-                        <Icon size={20} className="shrink-0" />
-                        {!collapsed && <span>{item.name}</span>}
-                      </NavLink>
-                    );
-                  })}
-              </nav>
+<nav className="space-y-2">
+  {menuItems
+    .filter((item) => item.section === section)
+    .map((item) => {
+      const Icon = item.icon;
+return (
+        <NavLink
+          key={item.path}
+          to={item.path}
+          title={collapsed ? item.name : undefined}
+          className={linkClass}
+        >
+          <Icon size={20} className="shrink-0" />
+          {!collapsed && <span>{item.name}</span>}
+        </NavLink>
+      );
+    })}
+</nav>
+
             </div>
           ))}
         </div>

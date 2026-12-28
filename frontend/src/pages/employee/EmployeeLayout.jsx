@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { getCurrentUser } from "../../services/storage/currentUser";
-import { clearTokens } from "../../services/storage/authStorage";
+import { logoutUser } from "../../services/auth/logout";
 import {
   LayoutDashboard,
   CalendarCheck,
@@ -68,10 +68,9 @@ function EmployeeLayout() {
     };
   }, []);
 
-  const handleLogout = () => {
-    clearTokens();
-    window.location.href = "/login";
-  };
+ const handleLogout = () => {
+  logoutUser();
+};
 
   const menuItems = [
     {
@@ -111,7 +110,7 @@ function EmployeeLayout() {
     },
     {
       name: "My Shift Schedule",
-      path: "/employee/shifts",
+      path: "/employee/my-shift",
       icon: Clock,
       section: "My Work",
       active: true,
