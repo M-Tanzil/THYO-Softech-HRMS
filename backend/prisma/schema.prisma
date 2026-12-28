@@ -64,6 +64,11 @@ model User {
   fundAllocations FundAllocation[] @relation("FundAllocatedBy")
 
   expenseRequestsApproved ExpenseRequest[] @relation("ExpenseApprover")
+  delegationsCreated      Delegation[]     @relation("DelegationCreatedBy")
+  delegationsReceived     Delegation[]     @relation("DelegationManager")
+  delegationsRevoked      Delegation[]     @relation("DelegationRevokedBy")
+
+  @@map("User")
 }
 
 model Role {
@@ -83,7 +88,8 @@ model Permission {
   action      String
   description String?
 
-  roles RolePermission[]
+  roles                 RolePermission[]
+  delegationPermissions DelegationPermission[]
 }
 
 model UserRole {
@@ -159,6 +165,8 @@ model Company {
   announcements Announcement[]
   auditLogs     AuditLog[]
   documentTypes DocumentType[]
+
+  delegations Delegation[]
 }
 
 model Branch {
@@ -201,6 +209,8 @@ model Branch {
 
   jobRequisitions JobRequisition[]
   tasks           Task[]
+
+  delegationBranches DelegationBranch[]
 }
 
 model Department {
@@ -284,7 +294,7 @@ model Employee {
   updatedAt            DateTime  @updatedAt @map("updated_at")
   wfhAttendanceEnabled Boolean   @default(false) @map("wfh_attendance_enabled")
   overtimeEnabled      Boolean   @default(false) @map("overtime_enabled")
-  user User @relation(fields: [userId], references: [id])
+  user                 User      @relation(fields: [userId], references: [id])
 
   company Company @relation(fields: [companyId], references: [id])
 
@@ -1303,4 +1313,57 @@ model WfhAttendanceVerification {
   @@index([attendanceId, promptedAt])
   @@index([employeeId, status])
   @@map("wfh_attendance_verifications")
+}
+
+model Delegation {
+  id          String    @id @default(uuid()) @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  managerId   String    @map("manager_id") @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  startsAt    DateTime  @map("starts_at")
+  endsAt      DateTime  @map("ends_at")
+  reason      String
+  status      String    @default("ACTIVE")
+  revokedAt   DateTime? @map("revoked_at")
+  revokedById String?   @map("revoked_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  createdBy User    @relation("DelegationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  manager   User    @relation("DelegationManager", fields: [managerId], references: [id], onDelete: Restrict)
+  revokedBy User?   @relation("DelegationRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  permissions DelegationPermission[]
+  branches    DelegationBranch[]
+
+  @@index([createdById])
+  @@index([managerId])
+  @@index([companyId])
+  @@index([status, startsAt, endsAt])
+  @@map("delegations")
+}
+
+model DelegationPermission {
+  delegationId String @map("delegation_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  delegation Delegation @relation(fields: [delegationId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([delegationId, permissionId])
+  @@index([permissionId])
+  @@map("delegation_permissions")
+}
+
+model DelegationBranch {
+  delegationId String @map("delegation_id") @db.Uuid
+  branchId     String @map("branch_id") @db.Uuid
+
+  delegation Delegation @relation(fields: [delegationId], references: [id], onDelete: Cascade)
+  branch     Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@id([delegationId, branchId])
+  @@index([branchId])
+  @@map("delegation_branches")
 }
