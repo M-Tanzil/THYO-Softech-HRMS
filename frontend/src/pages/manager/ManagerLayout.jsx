@@ -93,15 +93,29 @@ function ManagerLayout() {
       section: "Workspace",
     },
     {
+      name: "Overtime",
+      path: "/manager/overtime",
+      icon: Clock,
+      section: "Team Management",
+    },
+    {
       name: "Leave Requests",
       path: "/manager/leave",
       icon: CalendarClock,
       section: "Workspace",
     },
+    
     {
       name: "Shift Schedule",
       path: "/manager/my-shift",
       icon: Clock,
+      section: "Team Management",
+    },
+
+    {
+      name: "Team Attendance",
+      path: "/manager/team-attendance",
+      icon: CalendarCheck,
       section: "Team Management",
     },
     {
