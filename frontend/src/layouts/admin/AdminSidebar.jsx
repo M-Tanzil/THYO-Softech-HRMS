@@ -14,6 +14,7 @@ import {
   Settings2,
   ChevronLeft,
   ChevronRight,
+  
   UserRound,
   LogOut,
   ArrowLeftRight,
@@ -21,7 +22,7 @@ import {
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
-import { clearTokens } from "../../services/storage/authStorage";
+import { logoutUser } from "../../services/auth/logout";
 
 const mainItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
@@ -30,7 +31,6 @@ const mainItems = [
   { label: "Attendance Settings", icon: Settings2, path: "/admin/attendance-settings" },
   { label: "Leave", icon: CalendarClock, path: "/admin/leave" },
   { label: "Overtime", icon: Clock4, path: "/admin/overtime" },
-  
 ];
 
 const organizationItems = [
@@ -108,14 +108,12 @@ function AdminSidebar({
   mobileOpen,
   onMobileClose,
 }) {
-  const handleLogout = () => {
-    clearTokens();
-    window.location.replace("/login");
-  };
+ const handleLogout = () => {
+  logoutUser();
+};
 
   return (
     <>
-      {/* Mobile overlay */}
       {mobileOpen && (
         <button
           type="button"
@@ -125,14 +123,12 @@ function AdminSidebar({
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-hidden border-r border-indigo-300/10 bg-gradient-to-b from-[#171936] via-[#10152d] to-[#090d1d] shadow-2xl shadow-slate-950/30 transition-all duration-300
         ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
         lg:translate-x-0 lg:max-w-none lg:transition-[width]
         ${collapsed ? "lg:w-20" : "lg:w-64"}`}
       >
-        {/* Brand with THYO Softtech Logo */}
         <div
           className={`relative flex h-20 shrink-0 items-center border-b border-white/[0.08] ${
             collapsed ? "justify-center px-2" : "justify-between px-4"
@@ -159,7 +155,6 @@ function AdminSidebar({
             )}
           </div>
 
-          {/* Desktop collapse */}
           <button
             type="button"
             onClick={onToggle}
@@ -176,7 +171,6 @@ function AdminSidebar({
             )}
           </button>
 
-          {/* Mobile close */}
           <button
             type="button"
             onClick={onMobileClose}
@@ -187,7 +181,6 @@ function AdminSidebar({
           </button>
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 pb-5 pt-2 [scrollbar-color:#34385a_transparent] [scrollbar-width:thin]">
           <SidebarSection
             title="Main Menu"
@@ -211,9 +204,7 @@ function AdminSidebar({
           />
         </nav>
 
-        {/* Footer */}
         <div className="shrink-0 border-t border-white/[0.08] p-3">
-          {/* Admin Portal */}
           <div
             className={`flex items-center gap-3 rounded-xl border border-white/[0.06] bg-gradient-to-r from-indigo-500/[0.10] to-purple-500/[0.10] p-3 ${
               collapsed ? "justify-center" : ""
@@ -235,7 +226,6 @@ function AdminSidebar({
             )}
           </div>
 
-          {/* Logout */}
           <button
             type="button"
             onClick={handleLogout}

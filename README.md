@@ -1,4 +1,4 @@
-# THY Softech HRMS
+# THYO Softech HRMS
 
 Multi-branch Human Resource Management System.
 

@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { getCurrentUser } from "../../services/storage/currentUser";
-import { clearTokens } from "../../services/storage/authStorage";
-import GlobalAttendanceAlerts from "../../layouts/components/GlobalAttendanceAlerts";
+import { logoutUser } from "../../services/auth/logout";
 import {
   LayoutDashboard,
   UsersRound,
@@ -34,7 +33,6 @@ function ManagerLayout() {
     };
   });
 
-  // Load manager profile
   useEffect(() => {
     const loadProfile = () => {
       const user = getCurrentUser() || {};
@@ -71,10 +69,9 @@ function ManagerLayout() {
     };
   }, []);
 
-  const handleLogout = () => {
-    clearTokens();
-    window.location.href = "/login";
-  };
+ const handleLogout = () => {
+  logoutUser();
+};
 
   const menuItems = [
     {
@@ -90,21 +87,9 @@ function ManagerLayout() {
       section: "Workspace",
     },
     {
-      name: "My Attendance",
+      name: "Attendance",
       path: "/manager/attendance",
       icon: CalendarCheck,
-      section: "Workspace",
-    },
-    {
-      name: "My Shift",
-      path: "/manager/my-shift",
-      icon: CalendarClock,
-      section: "Workspace",
-    },
-    {
-      name: "Overtime",
-      path: "/manager/overtime",
-      icon: Clock,
       section: "Workspace",
     },
     {
@@ -114,14 +99,8 @@ function ManagerLayout() {
       section: "Workspace",
     },
     {
-      name: "Team Attendance",
-      path: "/manager/team-attendance",
-      icon: CalendarCheck,
-      section: "Team Management",
-    },
-    {
       name: "Shift Schedule",
-      path: "/manager/shifts",
+      path: "/manager/my-shift",
       icon: Clock,
       section: "Team Management",
     },
@@ -177,9 +156,6 @@ function ManagerLayout() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fb]">
-
-      <GlobalAttendanceAlerts />
-
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex flex-col
         bg-gradient-to-b from-[#111827] via-[#172554] to-[#312e81]
@@ -212,25 +188,26 @@ function ManagerLayout() {
                 </p>
               )}
 
-              <nav className="space-y-2">
-                {menuItems
-                  .filter((item) => item.section === section)
-                  .map((item) => {
-                    const Icon = item.icon;
 
-                    return (
-                      <NavLink
-                        key={item.path}
-                        to={item.path}
-                        title={collapsed ? item.name : undefined}
-                        className={linkClass}
-                      >
-                        <Icon size={20} className="shrink-0" />
-                        {!collapsed && <span>{item.name}</span>}
-                      </NavLink>
-                    );
-                  })}
-              </nav>
+<nav className="space-y-2">
+  {menuItems
+    .filter((item) => item.section === section)
+    .map((item) => {
+      const Icon = item.icon;
+return (
+        <NavLink
+          key={item.path}
+          to={item.path}
+          title={collapsed ? item.name : undefined}
+          className={linkClass}
+        >
+          <Icon size={20} className="shrink-0" />
+          {!collapsed && <span>{item.name}</span>}
+        </NavLink>
+      );
+    })}
+</nav>
+
             </div>
           ))}
         </div>

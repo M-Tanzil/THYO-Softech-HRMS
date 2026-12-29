@@ -87,10 +87,10 @@ const formatRequestDate = (date) => {
   return Number.isNaN(parsedDate.getTime())
     ? "--"
     : parsedDate.toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
 };
 
 const getStatusClasses = (status) => {
@@ -240,12 +240,21 @@ function ShiftManagementPage() {
   const user = useMemo(() => getCurrentUser(), []);
 
   const roles = user?.roles || [];
-  const isAdmin = roles.includes("ADMIN");
-  const isManager = roles.includes("MANAGER");
-  const isEmployee = roles.includes("EMPLOYEE");
+
+  const isAdmin = roles.some((role) =>
+    ["SUPER ADMIN", "HR ADMIN", "HR EXECUTIVE", "ADMIN"].includes(role)
+  );
+
+  const isManager = roles.some((role) =>
+    ["MANAGER", "MANAGER ROLE"].includes(role)
+  );
+
+  const isEmployee = roles.some((role) =>
+    ["EMPLOYEE", "EMPLOYEE ROLE"].includes(role)
+  );
+
   const canManage = isAdmin || isManager;
   const isRegularEmployee = isEmployee && !canManage;
-
   const shiftsQuery = useShifts({});
   const employeesQuery = useEmployeesForShiftAssignment(canManage);
   const availableShiftsQuery = useAvailableShifts(isRegularEmployee);
@@ -622,15 +631,14 @@ function ShiftManagementPage() {
       {notice && (
         <div
           role="alert"
-          className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${
-            notice.type === "success"
+          className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${notice.type === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800"
               : notice.type === "warning"
                 ? "border-amber-200 bg-amber-50 text-amber-800"
                 : notice.type === "info"
                   ? "border-blue-200 bg-blue-50 text-blue-800"
                   : "border-red-200 bg-red-50 text-red-800"
-          }`}
+            }`}
         >
           <div className="flex items-start gap-2">
             <span className="font-bold">
@@ -1495,11 +1503,10 @@ function ShiftManagementPage() {
                       </td>
                       <td className="px-5 py-4">
                         <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            shift.status === "ACTIVE"
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${shift.status === "ACTIVE"
                               ? "bg-green-100 text-green-700"
                               : "bg-slate-100 text-slate-600"
-                          }`}
+                            }`}
                         >
                           {shift.status}
                         </span>
@@ -1644,11 +1651,10 @@ function ShiftManagementPage() {
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
           >
             <div
-              className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full text-xl font-bold ${
-                confirmation.type === "danger"
+              className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full text-xl font-bold ${confirmation.type === "danger"
                   ? "bg-red-100 text-red-600"
                   : "bg-emerald-100 text-emerald-600"
-              }`}
+                }`}
             >
               {confirmation.type === "danger" ? "!" : "✓"}
             </div>
@@ -1684,14 +1690,13 @@ function ShiftManagementPage() {
                   setConfirmation(null);
                   await action();
                 }}
-                className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${
-                  confirmation.type === "danger"
+                className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${confirmation.type === "danger"
                     ? "bg-red-600 hover:bg-red-700"
                     : "bg-emerald-600 hover:bg-emerald-700"
-                }`}
+                  }`}
               >
                 {deleteMutation.isPending ||
-                approveRequestMutation.isPending
+                  approveRequestMutation.isPending
                   ? "Processing..."
                   : confirmation.confirmText}
               </button>

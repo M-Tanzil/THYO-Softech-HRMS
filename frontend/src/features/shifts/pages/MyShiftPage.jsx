@@ -47,10 +47,10 @@ const formatRequestDate = (date) => {
   return Number.isNaN(parsedDate.getTime())
     ? "--"
     : parsedDate.toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
 };
 
 const getStatusClasses = (status) => {
@@ -71,12 +71,13 @@ function MyShiftPage() {
 
   const roles = user?.roles || [];
 
-  const isPersonalShiftUser =
-    roles.includes("EMPLOYEE") ||
-    roles.includes("MANAGER");
+  const isPersonalShiftUser = roles.some((role) =>
+    ["EMPLOYEE", "EMPLOYEE ROLE", "MANAGER", "MANAGER ROLE"].includes(role)
+  );
 
-  const isManager = roles.includes("MANAGER");
-
+  const isManager = roles.some((role) =>
+    ["MANAGER", "MANAGER ROLE"].includes(role)
+  );
   const myShiftQuery = useMyShift(isPersonalShiftUser);
 
   const availableShiftsQuery =
@@ -207,11 +208,10 @@ function MyShiftPage() {
 
       {notice && (
         <div
-          className={`rounded-lg border px-4 py-3 text-sm ${
-            notice.type === "success"
+          className={`rounded-lg border px-4 py-3 text-sm ${notice.type === "success"
               ? "border-green-200 bg-green-50 text-green-700"
               : "border-red-200 bg-red-50 text-red-700"
-          }`}
+            }`}
         >
           {notice.message}
         </div>
@@ -391,10 +391,10 @@ function MyShiftPage() {
               {availableShifts.filter(
                 (shift) => shift.id !== currentShift?.id
               ).length === 0 && (
-                <p className="mt-2 text-xs text-amber-600">
-                  No other active shifts are currently available.
-                </p>
-              )}
+                  <p className="mt-2 text-xs text-amber-600">
+                    No other active shifts are currently available.
+                  </p>
+                )}
             </div>
 
             <div>
