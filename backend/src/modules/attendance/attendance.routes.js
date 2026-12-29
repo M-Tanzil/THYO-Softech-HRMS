@@ -18,6 +18,9 @@ import {
   exportEmployeeAttendanceController,
   attendancePeriodStatusController,
   finalizeAttendancePeriodController,
+  manuallyMarkAttendanceController,
+ getManagerManualAttendancePermissionController,
+ updateManagerManualAttendancePermissionController,
 } from "./attendance.controller.js";
 
 import {
@@ -109,6 +112,25 @@ router.get(
   "/export/employee/:employeeId",
   authorizeRoles("ADMIN", "MANAGER"),
   exportEmployeeAttendanceController
+);
+// Manual attendance permission (Admin only)
+router.get(
+  "/settings/manual-attendance",
+  authorizeRoles("ADMIN"),
+  getManagerManualAttendancePermissionController
+);
+
+router.patch(
+  "/settings/manual-attendance",
+  authorizeRoles("ADMIN"),
+  updateManagerManualAttendancePermissionController
+);
+
+// Manually mark attendance (Admin; Manager only when enabled by Admin)
+router.post(
+  "/manual-mark",
+  authorizeRoles("ADMIN", "MANAGER"),
+  manuallyMarkAttendanceController
 );
 
 // Lunch management
