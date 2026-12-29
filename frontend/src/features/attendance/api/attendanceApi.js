@@ -72,6 +72,26 @@ export const attendanceApi = {
     );
     return response.data;
   },
+    // Manually mark employee attendance
+  manualMark: async (payload) => {
+    const response = await api.post("/attendance/manual-mark", payload);
+    return response.data;
+  },
+
+  // Get Manager manual attendance permission (Admin only)
+  getManagerManualAttendancePermission: async () => {
+    const response = await api.get("/attendance/settings/manual-attendance");
+    return response.data;
+  },
+
+  // Update Manager manual attendance permission (Admin only)
+  updateManagerManualAttendancePermission: async (payload) => {
+    const response = await api.patch(
+      "/attendance/settings/manual-attendance",
+      payload
+    );
+    return response.data;
+  },
 
   getTeamAnalytics: async (params = {}) => {
     const response = await api.get("/attendance/team-analytics", {
