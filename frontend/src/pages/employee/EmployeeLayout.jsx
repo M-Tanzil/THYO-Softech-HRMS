@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { getCurrentUser } from "../../services/storage/currentUser";
-import { clearTokens } from "../../services/storage/authStorage";
-import GlobalAttendanceAlerts from "../../layouts/components/GlobalAttendanceAlerts";
+import { logoutUser } from "../../services/auth/logout";
 import {
   LayoutDashboard,
   CalendarCheck,
@@ -23,10 +22,8 @@ import {
 
 function EmployeeLayout() {
   const [collapsed, setCollapsed] = useState(false);
-
   const [profile, setProfile] = useState(() => {
     const user = getCurrentUser() || {};
-
     return {
       user,
       name: user.name || "",
@@ -35,11 +32,10 @@ function EmployeeLayout() {
     };
   });
 
-  // Load saved profile
+  // Read the saved profile and refresh when ProfilePage saves it.
   useEffect(() => {
     const loadProfile = () => {
       const user = getCurrentUser() || {};
-
       const storageKey = `thyo_profile_Employee_${
         user.id || user.email || user.employeeId || "default"
       }`;
@@ -62,6 +58,7 @@ function EmployeeLayout() {
 
     loadProfile();
 
+    // Respond to profile saves in this tab and other tabs.
     window.addEventListener("thyo-profile-updated", loadProfile);
     window.addEventListener("storage", loadProfile);
 
@@ -71,10 +68,9 @@ function EmployeeLayout() {
     };
   }, []);
 
-  const handleLogout = () => {
-    clearTokens();
-    window.location.href = "/login";
-  };
+ const handleLogout = () => {
+  logoutUser();
+};
 
   const menuItems = [
     {
@@ -88,13 +84,6 @@ function EmployeeLayout() {
       name: "My Attendance",
       path: "/employee/attendance",
       icon: CalendarCheck,
-      section: "My Workspace",
-      active: true,
-    },
-    {
-      name: "My Overtime",
-      path: "/employee/overtime",
-      icon: Clock,
       section: "My Workspace",
       active: true,
     },
@@ -121,7 +110,7 @@ function EmployeeLayout() {
     },
     {
       name: "My Shift Schedule",
-      path: "/employee/shifts",
+      path: "/employee/my-shift",
       icon: Clock,
       section: "My Work",
       active: true,
@@ -170,9 +159,6 @@ function EmployeeLayout() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fb]">
-
-      <GlobalAttendanceAlerts />
-
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex flex-col
         bg-gradient-to-b from-[#111827] via-[#172554] to-[#312e81]

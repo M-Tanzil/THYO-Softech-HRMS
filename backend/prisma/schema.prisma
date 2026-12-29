@@ -289,7 +289,6 @@ model Employee {
   email                String?
   shiftId              String?   @map("shift_id") @db.Uuid
   shift                Shift?    @relation(fields: [shiftId], references: [id])
-  dateOfBirth          DateTime? @map("date_of_birth") @db.Date
   dateOfJoining        DateTime? @map("date_of_joining") @db.Date
   employmentStatus     String?   @map("employment_status")
   documentsVerified    Boolean   @default(false) @map("documents_verified")
