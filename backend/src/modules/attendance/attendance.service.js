@@ -2217,7 +2217,230 @@ export const resolveAttendanceReview = async ({
     };
   }, { isolationLevel: "Serializable" });
 };
+export const manuallyMarkAttendance = async ({
+  employeeId,
+  attendanceDate,
+  status,
+  reason,
+  actorUserId,
+  companyId,
+  branchId,
+  roles = [],
+}) => {
+  const cleanReason = typeof reason === "string" ? reason.trim() : "";
 
+  if (!employeeId || !attendanceDate || !actorUserId || !companyId) {
+    const error = new Error("Required attendance details are missing");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (!["PRESENT", "ABSENT", "HALF_DAY"].includes(status)) {
+    const error = new Error("Invalid manual attendance status");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (cleanReason.length < 5 || cleanReason.length > 500) {
+    const error = new Error("Reason must be between 5 and 500 characters");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const isAdmin = roles.includes("ADMIN");
+  const isManager = roles.includes("MANAGER");
+
+  if (!isAdmin && !isManager) {
+    const error = new Error(
+      "You are not authorized to mark attendance manually"
+    );
+    error.statusCode = 403;
+    throw error;
+  }
+
+  // Managers must have an assigned branch.
+  if (!isAdmin && !branchId) {
+    const error = new Error("Manager branch access is missing");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const date = new Date(attendanceDate);
+
+  if (Number.isNaN(date.getTime())) {
+    const error = new Error("Invalid attendance date");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const dateOnly = new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate()
+    )
+  );
+
+  return prisma.$transaction(
+    async (tx) => {
+      const employee = await tx.employee.findFirst({
+        where: {
+          id: employeeId,
+          companyId,
+          ...(isAdmin ? {} : { branchId }),
+        },
+        select: {
+          id: true,
+          userId: true,
+          companyId: true,
+          branchId: true,
+          shiftId: true,
+          branch: {
+            select: {
+              timezone: true,
+            },
+          },
+        },
+      });
+
+      if (!employee) {
+        const error = new Error(
+          "Employee not found in your authorized scope"
+        );
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (!employee.shiftId) {
+        const error = new Error("Employee must have an assigned shift");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (!isAdmin) {
+        if (employee.userId === actorUserId) {
+          const error = new Error(
+            "Managers cannot manually mark their own attendance"
+          );
+          error.statusCode = 403;
+          throw error;
+        }
+
+        const company = await tx.company.findUnique({
+          where: { id: companyId },
+          select: {
+            allowManagerManualAttendance: true,
+          },
+        });
+
+        if (!company?.allowManagerManualAttendance) {
+          const error = new Error(
+            "Manager manual attendance permission is disabled"
+          );
+          error.statusCode = 403;
+          throw error;
+        }
+      }
+
+      // Prevent marking attendance for a future date using the branch timezone.
+      const timeZone = employee.branch?.timezone || "Asia/Kolkata";
+
+      const todayInBranch = new Date().toLocaleDateString("en-CA", {
+        timeZone,
+      });
+
+      const todayDateOnly = new Date(`${todayInBranch}T00:00:00.000Z`);
+
+      if (dateOnly > todayDateOnly) {
+        const error = new Error(
+          "Future attendance cannot be marked manually"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      await assertAttendancePeriodOpen({
+        branchId: employee.branchId,
+        attendanceDate: dateOnly,
+        db: tx,
+      });
+
+      const existing = await tx.attendance.findUnique({
+        where: {
+          employeeId_attendanceDate: {
+            employeeId,
+            attendanceDate: dateOnly,
+          },
+        },
+      });
+
+      const oldStatus = existing?.status ?? null;
+
+      let attendance;
+
+      if (existing) {
+        attendance = await tx.attendance.update({
+          where: {
+            id: existing.id,
+          },
+          data: {
+            status,
+            needsReview: false,
+            reviewReason: null,
+            remarks: `Manually marked: ${cleanReason}`,
+          },
+        });
+
+        // Cancel pending confirmation prompts.
+        await tx.attendanceConfirmation.updateMany({
+          where: {
+            attendanceId: existing.id,
+            status: "PENDING",
+          },
+          data: {
+            status: "CANCELLED",
+          },
+        });
+      } else {
+        attendance = await tx.attendance.create({
+          data: {
+            employeeId,
+            shiftId: employee.shiftId,
+            attendanceDate: dateOnly,
+            status,
+            needsReview: false,
+            reviewReason: null,
+            remarks: `Manually marked: ${cleanReason}`,
+          },
+        });
+      }
+
+      // Audit every manual attendance change.
+      await tx.attendanceAdjustment.create({
+        data: {
+          attendanceId: attendance.id,
+          employeeId,
+          requestedBy: actorUserId,
+          approvedBy: actorUserId,
+          oldStatus,
+          newStatus: status,
+          reason: cleanReason,
+          status: "MANUAL_MARK",
+        },
+      });
+
+      return {
+        attendance,
+        oldStatus,
+        newStatus: status,
+        markedBy: actorUserId,
+      };
+    },
+    {
+      isolationLevel: "Serializable",
+    }
+  );
+};
 
 
 /**

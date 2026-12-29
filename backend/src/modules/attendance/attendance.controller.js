@@ -18,18 +18,20 @@ import {
   resolveAttendanceReview,
   getAttendancePeriodStatus,
   finalizeAttendancePeriod,
+  manuallyMarkAttendance,
 } from "./attendance.service.js";
-
-import {
-  attendanceReviewQueueSchema,
-  resolveAttendanceReviewSchema,
-} from "./attendance-review.validator.js";
 
 import {
   checkInSchema,
   checkOutSchema,
   attendanceQuerySchema,
+  manualAttendanceSchema,
 } from "./attendance.validator.js";
+
+import {
+  attendanceReviewQueueSchema,
+  resolveAttendanceReviewSchema,
+} from "./attendance-review.validator.js";
 
 // Always resolve the employee linked to the authenticated user.
 const getAuthenticatedEmployeeId = async (req) => {
@@ -602,5 +604,118 @@ export const finalizeAttendancePeriodController = async (req, res) => {
   } catch (error) {
     const statusCode = error.statusCode || 500;
     return res.status(statusCode).json({ success: false, message: error.message || "Failed to finalize attendance period", ...(error.details ? { details: error.details } : {}) });
+  }
+};
+// Admin and optionally Manager: manually mark employee attendance.
+export const manuallyMarkAttendanceController = async (req, res) => {
+  try {
+    const data = manualAttendanceSchema.parse(req.body);
+
+    const result = await manuallyMarkAttendance({
+      ...data,
+      actorUserId: req.user.id,
+      companyId: req.user.companyId,
+      branchId: req.user.branchId,
+      roles: req.user.roles || [],
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Attendance marked successfully",
+      data: result,
+    });
+  } catch (error) {
+    return handleError(
+      res,
+      error,
+      "Failed to mark attendance manually"
+    );
+  }
+};
+
+// Admin: enable or disable Manager manual attendance access.
+
+export const getManagerManualAttendancePermissionController = async (
+  req,
+  res
+) => {
+  try {
+    if (!req.user?.companyId) {
+      const error = new Error("Company access scope is missing");
+      error.statusCode = 403;
+      throw error;
+    }
+
+    const company = await prisma.company.findUnique({
+      where: {
+        id: req.user.companyId,
+      },
+      select: {
+        allowManagerManualAttendance: true,
+      },
+    });
+
+    if (!company) {
+      const error = new Error("Company not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: company,
+    });
+  } catch (error) {
+    return handleError(
+      res,
+      error,
+      "Failed to retrieve Manager permission"
+    );
+  }
+};
+export const updateManagerManualAttendancePermissionController = async (
+  req,
+  res
+) => {
+  try {
+    if (!req.user?.companyId) {
+      const error = new Error("Company access scope is missing");
+      error.statusCode = 403;
+      throw error;
+    }
+
+    const { allowManagerManualAttendance } = req.body;
+
+    if (typeof allowManagerManualAttendance !== "boolean") {
+      const error = new Error(
+        "allowManagerManualAttendance must be a boolean"
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const company = await prisma.company.update({
+      where: {
+        id: req.user.companyId,
+      },
+      data: {
+        allowManagerManualAttendance,
+      },
+      select: {
+        allowManagerManualAttendance: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Manager manual attendance permission updated",
+      data: company,
+    });
+  } catch (error) {
+    return handleError(
+      res,
+      error,
+      "Failed to update Manager permission"
+    );
   }
 };

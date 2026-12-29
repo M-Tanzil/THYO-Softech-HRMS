@@ -131,6 +131,7 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+
 model Company {
   id                                          String                    @id @default(uuid()) @db.Uuid
   name                                        String
@@ -142,9 +143,12 @@ model Company {
   status                                      String?
   createdAt                                   DateTime                  @default(now()) @map("created_at")
   updatedAt                                   DateTime                  @updatedAt @map("updated_at")
+
   attendanceConfirmationIntervalMinutes       Int                       @default(30) @map("attendance_confirmation_interval_minutes")
   attendanceConfirmationResponseWindowMinutes Int                       @default(5) @map("attendance_confirmation_response_window_minutes")
-  attendancePeriodClosures                    AttendancePeriodClosure[]
+  allowManagerManualAttendance                Boolean                   @default(false) @map("allow_manager_manual_attendance")
+
+  attendancePeriodClosures AttendancePeriodClosure[]
 
   branches     Branch[]
   departments  Department[]
@@ -453,6 +457,8 @@ model AttendanceAdjustment {
   attendanceId String    @map("attendance_id") @db.Uuid
   requestedBy  String    @map("requested_by") @db.Uuid
   approvedBy   String?   @map("approved_by") @db.Uuid
+  oldStatus    String?   @map("old_status")
+  newStatus    String?   @map("new_status")
   oldCheckIn   DateTime? @map("old_check_in")
   oldCheckOut  DateTime? @map("old_check_out")
   newCheckIn   DateTime? @map("new_check_in")

@@ -70,3 +70,23 @@ export const attendanceQuerySchema = z
       path: ["endDate"],
     }
   );
+// Manual attendance marking
+export const manualAttendanceSchema = z.object({
+  employeeId: z.string().uuid("Invalid employee ID"),
+
+  attendanceDate: z.coerce.date({
+    required_error: "Attendance date is required",
+    invalid_type_error: "Invalid attendance date",
+  }),
+
+  status: z.enum(["PRESENT", "ABSENT", "HALF_DAY"], {
+    required_error: "Attendance status is required",
+    invalid_type_error: "Invalid attendance status",
+  }),
+
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Reason must be at least 5 characters")
+    .max(500, "Reason cannot exceed 500 characters"),
+});
