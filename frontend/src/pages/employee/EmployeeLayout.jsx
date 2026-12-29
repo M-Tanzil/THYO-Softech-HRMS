@@ -116,6 +116,13 @@ function EmployeeLayout() {
       active: true,
     },
     {
+      name: "Overtime",
+      path: "/employee/overtime",
+      icon: Clock,
+      section: "My Workspace",
+      active: true,
+    },
+    {
       name: "My Documents",
       path: "/employee/documents",
       icon: FileText,
